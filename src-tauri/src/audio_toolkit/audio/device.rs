@@ -98,12 +98,17 @@ pub fn list_output_devices() -> Result<Vec<OutputDeviceInfo>, Box<dyn std::error
     let host = rodio::cpal::default_host();
     let default_device = host.default_output_device();
     let default_id = default_device.as_ref().and_then(|device| device.id().ok());
-    let default_name = default_device.and_then(|device| device.name().ok());
+    let default_name = default_device
+        .and_then(|device| device.description().ok())
+        .map(|description| description.name().to_string());
 
     let mut out = Vec::<OutputDeviceInfo>::new();
 
     for (index, device) in host.output_devices()?.enumerate() {
-        let name = device.name().unwrap_or_else(|_| "Unknown".into());
+        let name = device
+            .description()
+            .map(|description| description.name().to_string())
+            .unwrap_or_else(|_| "Unknown".into());
         let id = device.id().ok();
         let is_default = match (&id, &default_id) {
             (Some(id), Some(default_id)) => id == default_id,

@@ -168,39 +168,66 @@ fn load_and_resample_wav(path: &Path) -> Result<Vec<f32>, String> {
 
     debug!("Resampling from {} Hz to {} Hz", sample_rate, target_rate);
 
-    use rubato::{FftFixedIn, Resampler};
+    use rubato::{Fft, FixedSync, Resampler, WindowFunction};
 
+    // One FFT block per 1024-frame chunk with the BlackmanHarris2 window keeps
+    // the delay and anti-aliasing cutoff of rubato 0.16's `FftFixedIn`.
     let chunk_size = 1024;
-    let mut resampler = FftFixedIn::<f32>::new(sample_rate, target_rate, chunk_size, 1, 1)
-        .map_err(|e| format!("Failed to create resampler: {}", e))?;
+    let mut resampler = Fft::<f32>::new_custom(
+        sample_rate,
+        target_rate,
+        chunk_size,
+        1,
+        1,
+        WindowFunction::BlackmanHarris2,
+        FixedSync::Input,
+    )
+    .map_err(|e| format!("Failed to create resampler: {}", e))?;
 
-    let mut output = Vec::new();
     let delay = resampler.output_delay();
     let expected = (mono_samples.len() * target_rate).div_ceil(sample_rate);
+    let mut chunk_output = vec![0.0; resampler.output_frames_max()];
+    let mut output = Vec::with_capacity(expected + delay + chunk_output.len());
     for chunk in mono_samples.chunks(chunk_size) {
-        let result = if chunk.len() == chunk_size {
-            resampler.process(&[chunk], None)
-        } else {
-            resampler.process_partial(Some(&[chunk]), None)
-        }
-        .map_err(|error| format!("Resampling failed: {error}"))?;
-        output.extend_from_slice(&result[0]);
+        resample_chunk(&mut resampler, chunk, &mut chunk_output, &mut output)?;
     }
     // The FFT delay can contain the entire signal of a short file. Drain it
-    // before trimming synthetic padding, then remove the leading filter delay.
+    // with empty partial chunks before trimming synthetic padding, then remove
+    // the leading filter delay.
     for _ in 0..16 {
         if output.len() >= expected + delay {
             break;
         }
-        let result = resampler
-            .process_partial::<&[f32]>(None, None)
-            .map_err(|error| format!("Resampler flush failed: {error}"))?;
-        output.extend_from_slice(&result[0]);
+        resample_chunk(&mut resampler, &[], &mut chunk_output, &mut output)?;
     }
     if output.len() < expected + delay {
         return Err("Resampler did not produce the complete recording".into());
     }
     Ok(output[delay..delay + expected].to_vec())
+}
+
+/// Resamples one (possibly partial, zero-padded) mono input chunk and appends
+/// the produced frames to `output`.
+fn resample_chunk(
+    resampler: &mut rubato::Fft<f32>,
+    chunk: &[f32],
+    chunk_output: &mut [f32],
+    output: &mut Vec<f32>,
+) -> Result<(), String> {
+    use rubato::audioadapter_buffers::direct::SequentialSlice;
+    use rubato::{Indexing, Resampler};
+
+    let input = SequentialSlice::new(chunk, 1, chunk.len())
+        .map_err(|error| format!("Invalid resampler input: {error}"))?;
+    let output_frames = chunk_output.len();
+    let mut chunk_buffer = SequentialSlice::new_mut(chunk_output, 1, output_frames)
+        .map_err(|error| format!("Invalid resampler output: {error}"))?;
+    let indexing = Indexing::new().partial_len(chunk.len());
+    let (_, produced) = resampler
+        .process_into_buffer(&input, &mut chunk_buffer, Some(&indexing))
+        .map_err(|error| format!("Resampling failed: {error}"))?;
+    output.extend_from_slice(&chunk_output[..produced]);
+    Ok(())
 }
 
 #[cfg(test)]

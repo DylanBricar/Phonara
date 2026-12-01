@@ -608,6 +608,9 @@ pub struct AppSettings {
         default = "default_transcribe_gpu_device",
         deserialize_with = "deserialize_transcribe_gpu_device"
     )]
+    // Legacy numeric values are only accepted when reading stored settings;
+    // the frontend contract stays `string | null`.
+    #[specta(type = Option<String>)]
     pub transcribe_gpu_device: Option<String>,
     #[serde(default)]
     pub extra_recording_buffer_ms: u64,

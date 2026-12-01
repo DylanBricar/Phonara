@@ -32,8 +32,8 @@ mod utils;
 
 pub use cli::CliArgs;
 #[cfg(debug_assertions)]
-use specta_typescript::{BigIntExportBehavior, Typescript};
-use tauri_specta::{collect_commands, collect_events, Builder};
+use specta_typescript::Typescript;
+use tauri_specta::{collect_commands, collect_events, Builder, ErrorHandlingMode};
 
 use env_filter::Builder as EnvFilterBuilder;
 use managers::audio::AudioRecordingManager;
@@ -302,7 +302,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     let initial_icon_path = tray::get_icon_path(initial_theme, tray::TrayIconState::Idle, false);
 
     let mut tray_builder = TrayIconBuilder::new()
-        .icon(
+        .icon_templated(
             Image::from_path(
                 app_handle
                     .path()
@@ -311,8 +311,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             )
             .unwrap(),
         )
-        .tooltip(tray::tray_tooltip())
-        .icon_as_template(true);
+        .tooltip(tray::tray_tooltip());
 
     // Windows notification-area convention: left click opens the app, right click
     // shows the menu. Elsewhere (macOS menu bar, Linux) the menu stays on left click.
@@ -778,37 +777,16 @@ fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32 {
     0
 }
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
-pub fn run(cli_args: CliArgs) {
-    // Avoid ggml-metal residency-set teardown assertions when a native engine
-    // outlives the Tauri shutdown sequence (#1902). This must happen before
-    // transcribe-cpp initializes its Metal device. Advanced users can restore
-    // upstream residency behavior with PHONARA_METAL_RESIDENCY=1. Keep the old
-    // Handy name as a compatibility alias for existing launch scripts.
-    #[cfg(target_os = "macos")]
-    if std::env::var("PHONARA_METAL_RESIDENCY").as_deref() == Ok("1")
-        || std::env::var("HANDY_METAL_RESIDENCY").as_deref() == Ok("1")
-    {
-        // ggml treats GGML_METAL_NO_RESIDENCY as presence-based, so remove an
-        // inherited value as well when explicitly opting back in.
-        std::env::remove_var("GGML_METAL_NO_RESIDENCY");
-    } else {
-        std::env::set_var("GGML_METAL_NO_RESIDENCY", "1");
-    }
-
-    // Pin glibc's dynamic mmap threshold before the first large allocation,
-    // so per-dictation transient buffers are returned to the OS on free
-    // instead of accumulating in malloc arenas (#1792). No-op off Linux/glibc.
-    memory::init_allocator();
-
-    // Detect portable mode before anything else
-    portable::init();
-
-    // Parse console logging directives from RUST_LOG, falling back to info-level logging
-    // when the variable is unset
-    let console_filter = build_console_filter();
-
-    let specta_builder = Builder::<tauri::Wry>::new()
+fn specta_builder() -> Builder<tauri::Wry> {
+    Builder::<tauri::Wry>::new()
+        // Settings and history use u64/usize fields that stay well below
+        // Number.MAX_SAFE_INTEGER; keep exporting them as `number` as before.
+        .dangerously_cast_bigints_to_number()
+        // Keep the frontend contract of earlier tauri-specta releases: fallible
+        // commands resolve to `{ status, data | error }` and types keep their
+        // unified (non phase-split) names.
+        .error_handling(ErrorHandlingMode::Result)
+        .disable_serde_phases()
         .commands(collect_commands![
             shortcut::change_binding,
             shortcut::reset_binding,
@@ -970,31 +948,70 @@ pub fn run(cli_args: CliArgs) {
             managers::history::HistoryUpdatePayload,
             managers::transcription::StreamTextEvent,
             managers::transcription::StreamPhaseEvent,
-        ]);
+        ])
+}
+
+#[cfg(debug_assertions)]
+fn committed_bindings_path() -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/bindings.ts")
+}
+
+#[cfg(debug_assertions)]
+fn export_typescript_bindings(
+    specta_builder: &Builder<tauri::Wry>,
+    bindings_path: &std::path::Path,
+) {
+    specta_builder
+        .export(Typescript::default(), bindings_path)
+        .expect("Failed to export typescript bindings");
+
+    // Specta can emit spaces before a newline around documented types.
+    // Normalize generated output so diff checks remain deterministic.
+    let bindings = std::fs::read_to_string(bindings_path)
+        .expect("Failed to read exported typescript bindings");
+    let normalized = bindings
+        .lines()
+        .map(str::trim_end)
+        .collect::<Vec<_>>()
+        .join("\n");
+    std::fs::write(bindings_path, format!("{normalized}\n"))
+        .expect("Failed to normalize exported typescript bindings");
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run(cli_args: CliArgs) {
+    // Avoid ggml-metal residency-set teardown assertions when a native engine
+    // outlives the Tauri shutdown sequence (#1902). This must happen before
+    // transcribe-cpp initializes its Metal device. Advanced users can restore
+    // upstream residency behavior with PHONARA_METAL_RESIDENCY=1. Keep the old
+    // Handy name as a compatibility alias for existing launch scripts.
+    #[cfg(target_os = "macos")]
+    if std::env::var("PHONARA_METAL_RESIDENCY").as_deref() == Ok("1")
+        || std::env::var("HANDY_METAL_RESIDENCY").as_deref() == Ok("1")
+    {
+        // ggml treats GGML_METAL_NO_RESIDENCY as presence-based, so remove an
+        // inherited value as well when explicitly opting back in.
+        std::env::remove_var("GGML_METAL_NO_RESIDENCY");
+    } else {
+        std::env::set_var("GGML_METAL_NO_RESIDENCY", "1");
+    }
+
+    // Pin glibc's dynamic mmap threshold before the first large allocation,
+    // so per-dictation transient buffers are returned to the OS on free
+    // instead of accumulating in malloc arenas (#1792). No-op off Linux/glibc.
+    memory::init_allocator();
+
+    // Detect portable mode before anything else
+    portable::init();
+
+    // Parse console logging directives from RUST_LOG, falling back to info-level logging
+    // when the variable is unset
+    let console_filter = build_console_filter();
+
+    let specta_builder = specta_builder();
 
     #[cfg(debug_assertions)]
-    {
-        let bindings_path =
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/bindings.ts");
-        specta_builder
-            .export(
-                Typescript::default().bigint(BigIntExportBehavior::Number),
-                &bindings_path,
-            )
-            .expect("Failed to export typescript bindings");
-
-        // Specta can emit spaces before a newline around documented types.
-        // Normalize generated output so diff checks remain deterministic.
-        let bindings = std::fs::read_to_string(&bindings_path)
-            .expect("Failed to read exported typescript bindings");
-        let normalized = bindings
-            .lines()
-            .map(str::trim_end)
-            .collect::<Vec<_>>()
-            .join("\n");
-        std::fs::write(bindings_path, format!("{normalized}\n"))
-            .expect("Failed to normalize exported typescript bindings");
-    }
+    export_typescript_bindings(&specta_builder, &committed_bindings_path());
 
     let invoke_handler = specta_builder.invoke_handler();
 
@@ -1313,6 +1330,31 @@ pub fn run(cli_args: CliArgs) {
         }
         _ => {}
     });
+}
+
+#[cfg(all(test, debug_assertions))]
+mod bindings_tests {
+    use super::{committed_bindings_path, export_typescript_bindings, specta_builder};
+
+    /// The committed frontend bindings must match what debug builds export.
+    /// Regenerate with `PHONARA_WRITE_BINDINGS=1 cargo test --lib bindings_tests`.
+    #[test]
+    fn committed_typescript_bindings_are_current() {
+        let committed = committed_bindings_path();
+        if std::env::var_os("PHONARA_WRITE_BINDINGS").is_some() {
+            export_typescript_bindings(&specta_builder(), &committed);
+            return;
+        }
+        let dir = tempfile::tempdir().expect("create temporary directory");
+        let generated = dir.path().join("bindings.ts");
+        export_typescript_bindings(&specta_builder(), &generated);
+        let expected = std::fs::read_to_string(&committed).expect("read committed bindings");
+        let actual = std::fs::read_to_string(&generated).expect("read generated bindings");
+        assert!(
+            expected.replace("\r\n", "\n") == actual,
+            "src/bindings.ts is stale; regenerate it with PHONARA_WRITE_BINDINGS=1"
+        );
+    }
 }
 
 #[cfg(test)]

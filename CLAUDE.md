@@ -114,5 +114,5 @@ Access debug features: `Cmd+Shift+D` (macOS) or `Ctrl+Shift+D` (Windows/Linux)
 - Vulkan SDK, set `VULKAN_SDK` env var
 - CMake in PATH
 - Rust/Cargo in PATH
-- `transcribe-rs` is on the 0.3.x line (Cargo.lock resolves 0.3.11); per-platform feature flags differ (whisper-cpp+onnx base, whisper-vulkan+ort-directml on Windows, whisper-metal on macOS)
+- `transcribe-rs` is on the 0.3.x line (Cargo.lock resolves 0.3.12); per-platform feature flags differ (whisper-cpp+onnx base, whisper-vulkan+ort-directml on Windows, whisper-metal on macOS)
 - If the native `whisper-rs-sys`/`vulkan-shaders-gen` build fails with a `FileTracker FTK1011 ... path not found` error, it's the Windows MAX_PATH (260) limit: build with a short `CARGO_TARGET_DIR` (e.g. `D:\pt`) and `CMAKE_POLICY_VERSION_MINIMUM=3.5`

@@ -175,7 +175,7 @@ Phonara builds on both projects by actively integrating pending pull requests, f
 The [2026-10-21 upstream review](docs/upstream-review-2026-10-21.md)
 records all 62 newer Handy commits and the refreshed inventory of 105 open pull requests. Compatible
 reliability fixes are integrated selectively. The C++ engine now runs in a
-supervised worker with transcribe-cpp 0.4.0, while the existing ONNX engines and
+supervised worker with transcribe-cpp 0.5.2, while the existing ONNX engines and
 model identities remain available. Four new ASR packages extend the bundled
 catalogue. The review records the remaining differences and validation limits.
 

@@ -184,6 +184,7 @@ fn init_gtk_layer_shell(overlay_window: &tauri::webview::WebviewWindow) -> bool 
 /// This is more reliable than Tauri's set_always_on_top which can be overridden
 #[cfg(target_os = "windows")]
 fn force_overlay_topmost(overlay_window: &tauri::webview::WebviewWindow) {
+    use windows::Win32::Foundation::HWND;
     use windows::Win32::UI::WindowsAndMessaging::{
         SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW,
     };
@@ -197,7 +198,8 @@ fn force_overlay_topmost(overlay_window: &tauri::webview::WebviewWindow) {
             unsafe {
                 // Force Z-order: make this window topmost without changing size/pos or stealing focus
                 let _ = SetWindowPos(
-                    hwnd,
+                    // Tauri exposes its own `windows` crate version's HWND.
+                    HWND(hwnd.0),
                     Some(HWND_TOPMOST),
                     0,
                     0,
@@ -465,6 +467,7 @@ fn place_windows_overlay(
     logical_width: f64,
     logical_height: f64,
 ) -> Result<(), String> {
+    use windows::Win32::Foundation::HWND;
     use windows::Win32::UI::WindowsAndMessaging::{SetWindowPos, SWP_NOACTIVATE, SWP_NOZORDER};
 
     let monitor = get_monitor_with_cursor(app_handle)
@@ -483,7 +486,8 @@ fn place_windows_overlay(
 
     unsafe {
         SetWindowPos(
-            hwnd,
+            // Tauri exposes its own `windows` crate version's HWND.
+            HWND(hwnd.0),
             None,
             x,
             y,

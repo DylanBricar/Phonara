@@ -1,4 +1,5 @@
 import React from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import {
   AudioLines,
@@ -26,7 +27,7 @@ import { useSettingsStore } from "@/stores/settingsStore";
 
 const getLanguageDisplayText = (
   supportedLanguages: string[],
-  t: (key: string, options?: Record<string, unknown>) => string,
+  t: TFunction,
 ): string => {
   const capabilityLanguages = getUniqueCapabilityLanguages(supportedLanguages);
   if (capabilityLanguages.length === 1) {
@@ -103,6 +104,9 @@ const ModelCard: React.FC<ModelCardProps> = ({
 
   const displayName = getTranslatedModelName(model, t);
   const displayDescription = getTranslatedModelDescription(model, t);
+  // serde serializes non-finite f32 scores as null.
+  const accuracyScore = model.accuracy_score ?? 0;
+  const speedScore = model.speed_score ?? 0;
   const showModelSize =
     status === "downloadable" || status === "available" || status === "active";
   const formattedModelSize = formatModelSize(Number(model.size_mb));
@@ -203,7 +207,7 @@ const ModelCard: React.FC<ModelCardProps> = ({
             {displayDescription}
           </p>
         </div>
-        {(model.accuracy_score > 0 || model.speed_score > 0) && (
+        {(accuracyScore > 0 || speedScore > 0) && (
           <div className="hidden sm:flex items-center ms-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
@@ -213,7 +217,7 @@ const ModelCard: React.FC<ModelCardProps> = ({
                 <div className="w-16 h-1.5 bg-mid-gray/20 rounded-full overflow-hidden">
                   <div
                     className="h-full bg-logo-primary rounded-full"
-                    style={{ width: `${model.accuracy_score * 100}%` }}
+                    style={{ width: `${accuracyScore * 100}%` }}
                   />
                 </div>
               </div>
@@ -224,7 +228,7 @@ const ModelCard: React.FC<ModelCardProps> = ({
                 <div className="w-16 h-1.5 bg-mid-gray/20 rounded-full overflow-hidden">
                   <div
                     className="h-full bg-logo-primary rounded-full"
-                    style={{ width: `${model.speed_score * 100}%` }}
+                    style={{ width: `${speedScore * 100}%` }}
                   />
                 </div>
               </div>

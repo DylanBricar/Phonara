@@ -13,6 +13,18 @@ use std::fs;
 use std::fs::File;
 use std::io::{Read, Write};
 use std::path::Path;
+
+/// Formats a digest as lowercase hexadecimal (sha2 0.11 digests no longer
+/// implement `LowerHex`).
+pub(super) fn lower_hex(bytes: &[u8]) -> String {
+    use std::fmt::Write as _;
+    bytes
+        .iter()
+        .fold(String::with_capacity(bytes.len() * 2), |mut out, byte| {
+            let _ = write!(out, "{byte:02x}");
+            out
+        })
+}
 use std::time::{Duration, Instant};
 use tauri::Emitter;
 
@@ -96,7 +108,7 @@ impl ModelManager {
             }
             hasher.update(&buffer[..n]);
         }
-        Ok(format!("{:x}", hasher.finalize()))
+        Ok(lower_hex(&hasher.finalize()))
     }
 
     /// Emit verification events around a blocking sha256 check of `path`.

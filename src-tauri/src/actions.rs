@@ -105,7 +105,7 @@ fn save_recording(
 ) -> anyhow::Result<String> {
     loop {
         let sequence = RECORDING_SEQUENCE
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |sequence| {
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |sequence| {
                 sequence.checked_add(1)
             })
             .map_err(|_| anyhow::anyhow!("No unused recording filename available"))?;

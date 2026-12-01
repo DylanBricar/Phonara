@@ -206,7 +206,10 @@ fn play_audio_file(
             let host = rodio::cpal::default_host();
 
             if let Some(default_device) = host.default_output_device() {
-                if default_device.name().ok().as_deref() == Some(device_name.as_str()) {
+                if default_device
+                    .description()
+                    .is_ok_and(|description| description.name() == device_name)
+                {
                     debug!(
                         "Selected device '{}' is the current default, using fast path",
                         device_name
@@ -223,7 +226,7 @@ fn play_audio_file(
 
             let mut found_device = None;
             for device in devices {
-                if device.name()? == device_name {
+                if device.description()?.name() == device_name {
                     found_device = Some(device);
                     break;
                 }
