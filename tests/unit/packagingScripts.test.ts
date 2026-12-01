@@ -148,62 +148,69 @@ chmod +x squashfs-root/AppRun
     expect(missingPackage.exitCode).not.toBe(0);
   }, 20_000);
 
-  test("validates staged DLLs against an extracted Windows package", () => {
-    const directory = temporaryDirectory("windows-package");
-    const staging = join(directory, "staging");
-    const packageRoot = join(directory, "package");
-    mkdirSync(staging, { recursive: true });
-    mkdirSync(packageRoot, { recursive: true });
+  // The Windows audit is a PowerShell 7 script. CI runners provide pwsh; a
+  // workstation without it cannot execute the script, so skip it there.
+  test.skipIf(!Bun.which("pwsh"))(
+    "validates staged DLLs against an extracted Windows package",
+    () => {
+      const directory = temporaryDirectory("windows-package");
+      const staging = join(directory, "staging");
+      const packageRoot = join(directory, "package");
+      mkdirSync(staging, { recursive: true });
+      mkdirSync(packageRoot, { recursive: true });
 
-    const files = [
-      "phonara.exe",
-      "msvcp140.dll",
-      "vcruntime140.dll",
-      "vcomp140.dll",
-      "ggml-vulkan.dll",
-      "transcribe.dll",
-      "ggml-cpu-x64.dll",
-    ];
-    for (const file of files) {
-      writeFileSync(join(packageRoot, file), "fixture");
-      if (file.endsWith(".dll")) writeFileSync(join(staging, file), "fixture");
-    }
+      const files = [
+        "phonara.exe",
+        "msvcp140.dll",
+        "vcruntime140.dll",
+        "vcomp140.dll",
+        "ggml-vulkan.dll",
+        "transcribe.dll",
+        "ggml-cpu-x64.dll",
+      ];
+      for (const file of files) {
+        writeFileSync(join(packageRoot, file), "fixture");
+        if (file.endsWith(".dll"))
+          writeFileSync(join(staging, file), "fixture");
+      }
 
-    const success = run([
-      "pwsh",
-      "-NoProfile",
-      "-File",
-      "scripts/ci/audit-windows-package.ps1",
-      "-PackageRoot",
-      packageRoot,
-      "-StagingDir",
-      staging,
-      "-Target",
-      "x86_64-pc-windows-msvc",
-      "-SkipLaunch",
-    ]);
-    expect(output(success)).toContain("package content audit passed");
-    expect(success.exitCode).toBe(0);
+      const success = run([
+        "pwsh",
+        "-NoProfile",
+        "-File",
+        "scripts/ci/audit-windows-package.ps1",
+        "-PackageRoot",
+        packageRoot,
+        "-StagingDir",
+        staging,
+        "-Target",
+        "x86_64-pc-windows-msvc",
+        "-SkipLaunch",
+      ]);
+      expect(output(success)).toContain("package content audit passed");
+      expect(success.exitCode).toBe(0);
 
-    rmSync(join(packageRoot, "vcomp140.dll"));
-    const missingRuntime = run([
-      "pwsh",
-      "-NoProfile",
-      "-File",
-      "scripts/ci/audit-windows-package.ps1",
-      "-PackageRoot",
-      packageRoot,
-      "-StagingDir",
-      staging,
-      "-Target",
-      "x86_64-pc-windows-msvc",
-      "-SkipLaunch",
-    ]);
-    expect(output(missingRuntime)).toContain(
-      "missing staged runtime DLL vcomp140.dll",
-    );
-    expect(missingRuntime.exitCode).not.toBe(0);
-  }, 20_000);
+      rmSync(join(packageRoot, "vcomp140.dll"));
+      const missingRuntime = run([
+        "pwsh",
+        "-NoProfile",
+        "-File",
+        "scripts/ci/audit-windows-package.ps1",
+        "-PackageRoot",
+        packageRoot,
+        "-StagingDir",
+        staging,
+        "-Target",
+        "x86_64-pc-windows-msvc",
+        "-SkipLaunch",
+      ]);
+      expect(output(missingRuntime)).toContain(
+        "missing staged runtime DLL vcomp140.dll",
+      );
+      expect(missingRuntime.exitCode).not.toBe(0);
+    },
+    20_000,
+  );
 
   test("keeps releases cacheless while PR test builds use the Rust cache", () => {
     const pullRequestWorkflow = readFileSync(
