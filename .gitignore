@@ -62,3 +62,12 @@ Desktop.ini
 
 # Python bytecode (scripts/)
 __pycache__/
+
+# caches and coverage
+coverage/
+.eslintcache
+.cache/
+
+# local agent scratch
+tmp/
+.tmp/
