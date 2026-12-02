@@ -4,6 +4,9 @@
 ignore = [
   # Specta procedural macro: https://github.com/DylanBricar/Phonara/issues/3
   "RUSTSEC-2024-0436",
+  # Unmaintained chrono and humantime: https://github.com/DylanBricar/Phonara/issues/22
+  "RUSTSEC-2026-0543",
+  "RUSTSEC-2026-0542",
 ]
 
 [output]
