@@ -22,15 +22,16 @@ and coordinate disclosure after a fix is available.
 - `cargo audit --deny warnings` rejects vulnerabilities, yanked crates, and any
   new informational warning.
 
-The 23 existing RustSec informational warnings are explicitly allowlisted in
+The existing RustSec informational warnings are explicitly allowlisted in
 `.cargo/audit.toml`; they are not silently accepted. No lockfile-only compatible
 update currently removes them. Their dependency roots and removal work are
-tracked in four public issues:
+tracked in public issues:
 
 1. [GTK3, gtk-layer-shell, glib, and proc-macro-error](https://github.com/DylanBricar/Phonara/issues/1)
 2. [Tauri parser and code-generation transitives](https://github.com/DylanBricar/Phonara/issues/2)
 3. [Specta's paste procedural macro](https://github.com/DylanBricar/Phonara/issues/3)
 4. [ferrous-opencc's bincode dependency](https://github.com/DylanBricar/Phonara/issues/4)
+5. [Unmaintained chrono and humantime](https://github.com/DylanBricar/Phonara/issues/22)
 
 An allowlist entry must be removed as soon as its dependency root can be
 upgraded or replaced. Adding a new entry requires an explicit risk assessment,
