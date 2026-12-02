@@ -186,7 +186,7 @@ audio-player and IME fixes included in Phonara 0.9.9.
 
 ### How to Contribute
 
-1. **Check existing issues** at [github.com/cjpais/Handy/issues](https://github.com/cjpais/Handy/issues)
+1. **Check existing issues** at [github.com/DylanBricar/Phonara/issues](https://github.com/DylanBricar/Phonara/issues) and read [CONTRIBUTING.md](CONTRIBUTING.md)
 2. **Fork the repository** and create a feature branch
 3. **Test thoroughly** on your target platform
 4. **Submit a pull request** with clear description of changes

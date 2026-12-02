@@ -86,7 +86,7 @@ Phonara follows a clean architecture pattern:
 - `hooks/` - Reusable React hooks
 - `lib/types/` - Shared TypeScript types
 
-For more details, see the Architecture section in [README.md](README.md) or [AGENTS.md](AGENTS.md).
+For more details, see [docs/agents/architecture.md](docs/agents/architecture.md).
 
 ## 🐛 Reporting Bugs
 
