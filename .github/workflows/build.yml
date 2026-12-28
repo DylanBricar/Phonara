@@ -767,7 +767,8 @@ jobs:
         run: |
           set -euo pipefail
           PROFILE="${{ steps.build-profile.outputs.profile }}"
-          APPIMAGE_PATH="$(find "src-tauri/target/${PROFILE}/bundle/appimage" -name '*.AppImage' -print -quit 2>/dev/null || true)"
+          # Tauri keeps its own tools, also AppImages, in a subfolder.
+          APPIMAGE_PATH="$(find "src-tauri/target/${PROFILE}/bundle/appimage" -maxdepth 1 -name '*.AppImage' -print -quit 2>/dev/null || true)"
           if [ -z "$APPIMAGE_PATH" ]; then
             echo "No AppImage produced by this Linux build; skipping metadata verification"
             exit 0
@@ -819,7 +820,7 @@ jobs:
           BUILD_PROFILE: ${{ steps.build-profile.outputs.profile }}
         run: |
           # Find the AppImage file
-          APPIMAGE_PATH=$(find "src-tauri/target/${BUILD_PROFILE}/bundle/appimage" -name "*.AppImage" -print -quit)
+          APPIMAGE_PATH=$(find "src-tauri/target/${BUILD_PROFILE}/bundle/appimage" -maxdepth 1 -name "*.AppImage" -print -quit)
 
           if [ -n "$APPIMAGE_PATH" ]; then
             echo "Processing AppImage: $APPIMAGE_PATH"
@@ -923,7 +924,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          APPIMAGE_PATH="$(find "src-tauri/target/${BUILD_PROFILE}/bundle/appimage" -name '*.AppImage' -print -quit)"
+          APPIMAGE_PATH="$(find "src-tauri/target/${BUILD_PROFILE}/bundle/appimage" -maxdepth 1 -name '*.AppImage' -print -quit)"
           if [ -z "$APPIMAGE_PATH" ]; then
             echo "No repackaged AppImage found" >&2
             exit 1
