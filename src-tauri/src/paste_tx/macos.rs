@@ -25,6 +25,7 @@ use tauri_plugin_clipboard_manager::ClipboardExt;
 
 use super::{send_chord, TxState, WaitDecision};
 use crate::clipboard::send_return_key;
+use crate::clipboard_snapshot::ClipboardSnapshot;
 use crate::input::EnigoState;
 use crate::settings::{AutoSubmitKey, ClipboardHandling, PasteMethod};
 
@@ -94,8 +95,7 @@ impl HandyPasteProvider {
 
 struct MacPending {
     state: Arc<Mutex<TxState>>,
-    saved_text: Option<String>,
-    saved_image: Option<tauri::image::Image<'static>>,
+    previous_clipboard: ClipboardSnapshot,
     change_count: NSInteger,
     provider: Option<Retained<HandyPasteProvider>>,
     auto_submit: bool,
@@ -169,14 +169,7 @@ fn settle(
         let _ = app_handle.clipboard().write_text(&p.transcript);
         info!("[reliable-paste] left transcript on clipboard as plain text");
     } else {
-        let clipboard = app_handle.clipboard();
-        if let Some(text) = &p.saved_text {
-            let _ = clipboard.write_text(text);
-        } else if let Some(image) = &p.saved_image {
-            let _ = clipboard.write_image(image);
-        } else {
-            let _ = clipboard.clear();
-        }
+        p.previous_clipboard.restore(app_handle);
         info!("[reliable-paste] restored previous clipboard");
     }
 
@@ -289,15 +282,7 @@ pub(super) fn run(
     // user's original clipboard, not the previous transcript.
     flush_pending(app_handle, enigo);
 
-    let clipboard = app_handle.clipboard();
-    let saved_text = clipboard.read_text().ok().filter(|t| !t.is_empty());
-    // Only probe for an image when there is no text; reading an image decodes
-    // the full bitmap (mirrors the legacy path).
-    let saved_image = if saved_text.is_none() {
-        clipboard.read_image().ok().map(|image| image.to_owned())
-    } else {
-        None
-    };
+    let previous_clipboard = ClipboardSnapshot::capture(app_handle);
 
     let state = Arc::new(Mutex::new(TxState::new()));
     let provider = HandyPasteProvider::new(state.clone(), text.to_string());
@@ -352,8 +337,7 @@ pub(super) fn run(
 
     let pending = Arc::new(Mutex::new(MacPending {
         state,
-        saved_text,
-        saved_image,
+        previous_clipboard,
         change_count,
         provider: Some(provider),
         auto_submit: options.auto_submit,

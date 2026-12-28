@@ -233,6 +233,42 @@ mod win_sendinput {
     }
 }
 
+/// Click `key` while `modifiers` are held. Every pressed modifier is released
+/// even when a later event fails: a stuck Ctrl or Cmd would turn everything the
+/// user types next into shortcuts.
+pub(crate) fn click_with_modifiers(
+    keyboard: &mut impl Keyboard,
+    modifiers: &[Key],
+    key: Key,
+    hold_ms: u64,
+) -> Result<(), String> {
+    let mut pressed = Vec::with_capacity(modifiers.len());
+    let mut result = Ok(());
+    for &modifier in modifiers {
+        // Release even a modifier whose press reported an error: the event may
+        // have reached the system before the failure.
+        pressed.push(modifier);
+        if let Err(error) = keyboard.key(modifier, enigo::Direction::Press) {
+            result = Err(format!("Failed to press modifier key: {error}"));
+            break;
+        }
+    }
+    if result.is_ok() {
+        result = keyboard
+            .key(key, enigo::Direction::Click)
+            .map_err(|error| format!("Failed to click key: {error}"));
+        if hold_ms > 0 {
+            std::thread::sleep(std::time::Duration::from_millis(hold_ms));
+        }
+    }
+    for &modifier in pressed.iter().rev() {
+        if let Err(error) = keyboard.key(modifier, enigo::Direction::Release) {
+            result = result.and(Err(format!("Failed to release modifier key: {error}")));
+        }
+    }
+    result
+}
+
 /// Sends a Ctrl+V or Cmd+V paste command using platform-specific virtual key codes.
 /// This ensures the paste works regardless of keyboard layout (e.g., Russian, AZERTY, DVORAK).
 /// Note: On Wayland, this may not work - callers should check for Wayland and use alternative methods.
@@ -259,19 +295,7 @@ pub fn send_paste_ctrl_v(enigo: &mut Enigo, hold_ms: u64) -> Result<(), String> 
         #[cfg(target_os = "linux")]
         let (modifier_key, v_key_code) = (Key::Control, Key::Unicode('v'));
 
-        enigo
-            .key(modifier_key, enigo::Direction::Press)
-            .map_err(|e| format!("Failed to press modifier key: {}", e))?;
-        enigo
-            .key(v_key_code, enigo::Direction::Click)
-            .map_err(|e| format!("Failed to click V key: {}", e))?;
-        std::thread::sleep(std::time::Duration::from_millis(hold_ms));
-
-        enigo
-            .key(modifier_key, enigo::Direction::Release)
-            .map_err(|e| format!("Failed to release modifier key: {}", e))?;
-
-        Ok(())
+        click_with_modifiers(enigo, &[modifier_key], v_key_code, hold_ms)
     }
 }
 
@@ -294,25 +318,7 @@ pub fn send_paste_ctrl_shift_v(enigo: &mut Enigo, hold_ms: u64) -> Result<(), St
         #[cfg(target_os = "linux")]
         let (modifier_key, v_key_code) = (Key::Control, Key::Unicode('v'));
 
-        enigo
-            .key(modifier_key, enigo::Direction::Press)
-            .map_err(|e| format!("Failed to press modifier key: {}", e))?;
-        enigo
-            .key(Key::Shift, enigo::Direction::Press)
-            .map_err(|e| format!("Failed to press Shift key: {}", e))?;
-        enigo
-            .key(v_key_code, enigo::Direction::Click)
-            .map_err(|e| format!("Failed to click V key: {}", e))?;
-        std::thread::sleep(std::time::Duration::from_millis(hold_ms));
-
-        enigo
-            .key(Key::Shift, enigo::Direction::Release)
-            .map_err(|e| format!("Failed to release Shift key: {}", e))?;
-        enigo
-            .key(modifier_key, enigo::Direction::Release)
-            .map_err(|e| format!("Failed to release modifier key: {}", e))?;
-
-        Ok(())
+        click_with_modifiers(enigo, &[modifier_key, Key::Shift], v_key_code, hold_ms)
     }
 }
 
@@ -332,20 +338,7 @@ pub fn send_paste_shift_insert(enigo: &mut Enigo, hold_ms: u64) -> Result<(), St
     {
         let insert_key_code = Key::Other(0x76);
 
-        enigo
-            .key(Key::Shift, enigo::Direction::Press)
-            .map_err(|e| format!("Failed to press Shift key: {}", e))?;
-        enigo
-            .key(insert_key_code, enigo::Direction::Click)
-            .map_err(|e| format!("Failed to click Insert key: {}", e))?;
-
-        std::thread::sleep(std::time::Duration::from_millis(hold_ms));
-
-        enigo
-            .key(Key::Shift, enigo::Direction::Release)
-            .map_err(|e| format!("Failed to release Shift key: {}", e))?;
-
-        Ok(())
+        click_with_modifiers(enigo, &[Key::Shift], insert_key_code, hold_ms)
     }
 }
 
@@ -366,5 +359,74 @@ pub fn paste_text_direct(enigo: &mut Enigo, text: &str) -> Result<(), String> {
             .map_err(|e| format!("Failed to send text directly: {}", e))?;
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::click_with_modifiers;
+    use enigo::{Direction, InputError, InputResult, Key, Keyboard};
+
+    #[derive(Default)]
+    struct FakeKeyboard {
+        events: Vec<(Key, Direction)>,
+        failing: Option<(Key, Direction)>,
+    }
+
+    impl Keyboard for FakeKeyboard {
+        fn fast_text(&mut self, _text: &str) -> InputResult<Option<()>> {
+            Ok(None)
+        }
+
+        fn key(&mut self, key: Key, direction: Direction) -> InputResult<()> {
+            self.events.push((key, direction));
+            if self.failing == Some((key, direction)) {
+                return Err(InputError::Simulate("test failure"));
+            }
+            Ok(())
+        }
+
+        fn raw(&mut self, _keycode: u16, _direction: Direction) -> InputResult<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn modifiers_are_released_in_reverse_order_even_when_the_click_fails() {
+        for failing in [None, Some((Key::Return, Direction::Click))] {
+            let mut keyboard = FakeKeyboard {
+                failing,
+                ..Default::default()
+            };
+            let result =
+                click_with_modifiers(&mut keyboard, &[Key::Control, Key::Shift], Key::Return, 0);
+            assert_eq!(result.is_err(), failing.is_some());
+            assert_eq!(
+                keyboard.events,
+                [
+                    (Key::Control, Direction::Press),
+                    (Key::Shift, Direction::Press),
+                    (Key::Return, Direction::Click),
+                    (Key::Shift, Direction::Release),
+                    (Key::Control, Direction::Release),
+                ]
+            );
+        }
+    }
+
+    #[test]
+    fn a_failed_modifier_press_sends_no_click_and_releases_what_was_pressed() {
+        let mut keyboard = FakeKeyboard {
+            failing: Some((Key::Shift, Direction::Press)),
+            ..Default::default()
+        };
+        assert!(
+            click_with_modifiers(&mut keyboard, &[Key::Control, Key::Shift], Key::Return, 0)
+                .is_err()
+        );
+        assert!(!keyboard.events.contains(&(Key::Return, Direction::Click)));
+        assert!(keyboard
+            .events
+            .contains(&(Key::Control, Direction::Release)));
     }
 }
