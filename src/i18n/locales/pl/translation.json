@@ -172,8 +172,7 @@
       "languageCount": "{{total}} języków",
       "languageOnly": "Tylko {{language}}",
       "translation": "Może tłumaczyć na angielski",
-      "translate": "Tłumacz na angielski",
-      "streaming": "Pokazuje transkrypcję na żywo podczas mówienia"
+      "translate": "Tłumacz na angielski"
     },
     "statusCheckFailed": "Failed to check model status",
     "loadFailed": "Failed to load model",
@@ -182,7 +181,6 @@
   "settings": {
     "modelSettings": {
       "title": "Ustawienia {{model}}",
-      "noSettingsNeeded": "Ten model działa automatycznie bez konieczności konfiguracji.",
       "gpuAcceleration": {
         "label": "Akceleracja GPU",
         "description": "Użyj karty graficznej do szybszej transkrypcji. Wyłącz tę opcję, jeśli wystąpią problemy (np. zniekształcony wynik na niektórych GPU AMD z powodu błędu sterownika Vulkan). Tryb CPU jest wolniejszy, ale bardziej niezawodny."
@@ -228,13 +226,17 @@
           "copy_latest_history": {
             "name": "Copy Latest History",
             "description": "Copies the latest transcription entry to your clipboard."
+          },
+          "pause": {
+            "name": "Skrót wstrzymania",
+            "description": "Wstrzymuje lub wznawia bieżące nagranie."
           }
         },
         "errors": {
-          "restore": "Nie udało się przywrócić oryginalnego skrótu",
           "set": "Nie udało się ustawić skrótu: {{error}}",
-          "reset": "Nie udało się zresetować skrótu do wartości domyślnej"
-        }
+          "inUse": "Ten skrót jest już używany do innej czynności."
+        },
+        "captureHint": "Naciśnij nowy skrót. Kliknij gdzie indziej, aby anulować."
       },
       "language": {
         "title": "Język",
@@ -242,10 +244,6 @@
         "searchPlaceholder": "Szukaj języka...",
         "noResults": "Nie znaleziono języków",
         "auto": "Automatycznie"
-      },
-      "pushToTalk": {
-        "label": "Push To Talk",
-        "description": "Przytrzymaj, aby nagrywać, puść, aby zatrzymać"
       },
       "transcribeFile": {
         "title": "Transcribe File",
@@ -286,20 +284,15 @@
       },
       "yourModels": "Pobrane modele",
       "availableModels": "Dostępne do pobrania",
-      "downloaded": "Downloaded",
-      "available": "Available to Download",
       "deleteConfirm": "Czy na pewno chcesz usunąć {{modelName}}? Będziesz musiał pobrać go ponownie, aby go użyć.",
       "deleteActiveConfirm": "{{modelName}} jest Twoim aktywnym modelem. Usunięcie go zatrzyma transkrypcje, dopóki nie wybierzesz nowego modelu. Czy na pewno chcesz kontynuować?",
       "deleteTitle": "Usuń model",
       "filters": {
-        "allLanguages": "Wszystkie języki",
-        "streaming": "Filtruj modele obsługujące transkrypcję na żywo",
-        "translation": "Filtruj modele obsługujące tłumaczenie na język angielski"
+        "allLanguages": "Wszystkie języki"
       },
       "searchPlaceholder": "Search models...",
       "noModelsMatch": "Żadne modele nie pasują do tego filtra.",
       "processingModels": {
-        "title": "Processing Models",
         "description": "Save LLM models for use in post-processing actions.",
         "noModels": "No processing models saved yet. Add one to use in your actions.",
         "addModel": "Add Processing Model",
@@ -311,18 +304,18 @@
         "save": "Save",
         "cancel": "Cancel",
         "fetchModels": "Fetch models",
-        "alreadySaved": "This model is already saved."
+        "fetchError": "Nie udało się pobrać listy modeli.",
+        "saveError": "Nie udało się zaktualizować zapisanych modeli."
       },
       "rescan": {
         "label": "Skanuj ponownie",
         "tooltip": "Skanuj ponownie w poszukiwaniu modeli dodanych do folderu modeli lub pamięci podręcznej Hugging Face poza Phonara"
-      }
+      },
+      "deleteError": "Nie udało się usunąć tego modelu."
     },
     "sound": {
       "title": "Dźwięk",
       "microphone": {
-        "title": "Mikrofon",
-        "description": "Wybierz preferowane urządzenie mikrofonowe",
         "placeholder": "Wybierz mikrofon...",
         "loading": "Wczytywanie...",
         "priority": {
@@ -398,8 +391,7 @@
         "output": "Wyjście",
         "transcription": "Transkrypcja",
         "history": "Historia",
-        "experimental": "Eksperymentalne",
-        "cloudModels": "Cloud Models"
+        "experimental": "Eksperymentalne"
       },
       "experimentalToggle": {
         "label": "Funkcje Eksperymentalne",
@@ -435,17 +427,6 @@
         "description": "Wyświetlaj ikonę Phonara w zasobniku systemowym."
       },
       "overlay": {
-        "title": "Pozycja nakładki",
-        "description": "Wyświetlaj wizualną nakładkę podczas nagrywania i transkrypcji. Na Linuxie zalecane 'Brak'.",
-        "options": {
-          "none": "Brak",
-          "bottom": "Dół",
-          "top": "Góra"
-        },
-        "highVisibility": {
-          "label": "High Visibility Overlay",
-          "description": "Add a red border to the recording overlay for better visibility."
-        },
         "borderColor": {
           "label": "Border Color",
           "description": "Custom border color for the recording overlay."
@@ -574,17 +555,7 @@
         "warningNonWhisper": "This prompt only applies to Whisper models. Your current model uses a different engine.",
         "warningAutoLanguage": "With auto language detection, the prompt may not match the detected language.",
         "presets": "Language presets",
-        "presetNone": "None",
-        "presetEnglish": "English",
-        "presetSpanish": "Spanish",
-        "presetFrench": "French",
-        "presetGerman": "German",
-        "presetPortuguese": "Portuguese",
-        "presetItalian": "Italian",
-        "presetRussian": "Russian",
-        "presetJapanese": "Japanese",
-        "presetChineseSimplified": "Chinese (Simplified)",
-        "presetChineseTraditional": "Chinese (Traditional)"
+        "presetNone": "None"
       },
       "voiceActivityDetection": {
         "title": "Wykrywanie aktywności głosowej",
@@ -608,7 +579,6 @@
         "title": "Skrót klawiszowy"
       },
       "api": {
-        "title": "API (zgodne z OpenAI)",
         "provider": {
           "title": "Dostawca",
           "description": "Wybierz dostawcę zgodnego z OpenAI."
@@ -672,20 +642,16 @@
           "title": "Wybrany prompt",
           "description": "Wybierz szablon do ulepszania transkrypcji lub utwórz nowy. Użyj ${output} w treści, aby odwołać się do przechwyconej transkrypcji."
         },
-        "noPrompts": "Brak dostępnych promptów",
-        "selectPrompt": "Wybierz prompt",
         "createNew": "Utwórz nowy prompt",
         "promptLabel": "Etykieta promptu",
         "promptLabelPlaceholder": "Wpisz nazwę promptu",
         "promptInstructions": "Instrukcje promptu",
         "promptInstructionsPlaceholder": "Wpisz instrukcje do wykonania po transkrypcji. Przykład: Popraw gramatykę i jasność dla następującego tekstu: ${output}",
-        "promptTip": "Wskazówka: użyj <code>${output}</code>, aby wstawić transkrybowany tekst do promptu.",
         "updatePrompt": "Zaktualizuj prompt",
         "deletePrompt": "Usuń prompt",
         "createPrompt": "Utwórz prompt",
-        "cancel": "Anuluj",
-        "selectToEdit": "Wybierz prompt powyżej, aby zobaczyć i edytować jego szczegóły.",
-        "createFirst": "Kliknij 'Utwórz nowy prompt' powyżej, aby utworzyć pierwszy prompt postprocessingu."
+        "deleteConfirm": "Trwale usunąć prompt „{{name}}”?",
+        "saveError": "Nie udało się zapisać promptów."
       },
       "title": "Post Processing"
     },
@@ -699,54 +665,13 @@
       "unsave": "Usuń z zapisanych",
       "delete": "Usuń wpis",
       "deleteError": "Nie udało się usunąć wpisu. Spróbuj ponownie.",
-      "reprocess": "Reprocess with different model",
-      "reprocessing": "Reprocessing...",
-      "selectModel": "Select model",
-      "originalTranscript": "Original",
-      "postProcessed": "Post-processed",
-      "action": "Action {{key}}",
       "retranscribe": "Transkrybuj ponownie",
       "retranscribeError": "Nie udało się ponownie transkrybować. Spróbuj ponownie.",
       "transcribing": "Transkrybuję...",
-      "transcriptionFailed": "Transkrypcja nie powiodła się. Możesz transkrybować ponownie za pomocą ikony ponowienia."
-    },
-    "gemini": {
-      "title": "Gemini API",
-      "description": "Use Google's Gemini API for cloud-based transcription. Requires an API key.",
-      "apiKey": "API Key",
-      "apiKeyPlaceholder": "Enter your Gemini API key",
-      "model": "Model",
-      "modelDescription": "Select which Gemini model to use for transcription",
-      "apiKeyRequired": "API Key Required",
-      "apiKeyRequiredDescription": "Enter your Google Gemini API key to use cloud transcription.",
-      "selectModel": "Gemini Model",
-      "models": {
-        "gemini-2.0-flash": "Gemini 2.0 Flash (Free: 1500 req/day)",
-        "gemini-2.0-flash-lite": "Gemini 2.0 Flash Lite (Free: 1500 req/day)",
-        "gemini-2.5-flash": "Gemini 2.5 Flash (Free: 20 req/day)",
-        "gemini-2.5-pro": "Gemini 2.5 Pro (Free: 25 req/day)",
-        "gemini-1.5-flash": "Gemini 1.5 Flash (Free: 1500 req/day)"
-      },
-      "save": "Save",
-      "cancel": "Cancel"
-    },
-    "openai": {
-      "title": "OpenAI API",
-      "description": "Use OpenAI's API for cloud-based transcription. Requires an API key.",
-      "apiKey": "API Key",
-      "apiKeyPlaceholder": "Enter your OpenAI API key",
-      "model": "Model",
-      "modelDescription": "Select which OpenAI model to use for transcription",
-      "apiKeyRequired": "API Key Required",
-      "apiKeyRequiredDescription": "Enter your OpenAI API key to use cloud transcription (paid: ~$0.003/min).",
-      "selectModel": "OpenAI Model",
-      "models": {
-        "gpt-4o-mini-transcribe": "GPT-4o Mini Transcribe (cheapest, ~$0.003/min)",
-        "gpt-4o-transcribe": "GPT-4o Transcribe (best quality, ~$0.006/min)",
-        "whisper-1": "Whisper-1 (legacy, ~$0.006/min)"
-      },
-      "save": "Save",
-      "cancel": "Cancel"
+      "transcriptionFailed": "Transkrypcja nie powiodła się. Możesz transkrybować ponownie za pomocą ikony ponowienia.",
+      "deleteConfirm": "Trwale usunąć to dyktowanie i jego nagranie?",
+      "loadError": "Nie udało się wczytać historii.",
+      "openFolderError": "Nie udało się otworzyć folderu nagrań."
     },
     "debug": {
       "title": "Debugowanie",
@@ -792,7 +717,8 @@
       "historyLimit": {
         "title": "Limit historii",
         "description": "Maksymalna liczba wpisów w historii",
-        "entries": "wpisy"
+        "entries": "wpisy",
+        "lowerConfirm": "Starsze dyktowania ponad ten limit zostaną trwale usunięte przy następnym nagraniu. Zapisane pozostaną."
       },
       "recordingRetention": {
         "title": "Automatyczne usuwanie nagrań",
@@ -802,7 +728,8 @@
         "days3": "Po 3 dniach",
         "weeks2": "Po 2 tygodniach",
         "months3": "Po 3 miesiącach",
-        "placeholder": "Wybierz okres retencji..."
+        "placeholder": "Wybierz okres retencji...",
+        "confirm": "Dyktowania nieobjęte tą regułą zostaną trwale usunięte przy następnym nagraniu. Zapisane pozostaną."
       },
       "recordingsDirectory": {
         "title": "Recordings Directory",
@@ -837,11 +764,6 @@
         "title": "Implementacja klawiatury",
         "description": "Wybierz backend dla skrótów klawiaturowych.",
         "bindingsReset": "Skróty klawiaturowe były niekompatybilne i zostały zresetowane do wartości domyślnych"
-      },
-      "paths": {
-        "appData": "Dane aplikacji:",
-        "models": "Modele:",
-        "settings": "Ustawienia:"
       },
       "pasteDelay": {
         "title": "Opóźnienie wklejania (przed)",
@@ -928,7 +850,8 @@
         "export": "Export",
         "import": "Import",
         "exportSuccess": "Settings exported successfully",
-        "importSuccess": "Settings imported successfully"
+        "importSuccess": "Settings imported successfully",
+        "error": "Nie udało się przenieść ustawień"
       },
       "sourceCode": {
         "title": "Kod źródłowy",
@@ -942,20 +865,12 @@
       },
       "acknowledgments": {
         "title": "Podziękowania",
-        "whisper": {
-          "title": "Whisper.cpp",
-          "description": "High-performance inference of OpenAI's Whisper automatic speech recognition model",
-          "details": "Phonara uses Whisper.cpp for fast, local speech-to-text processing. Thanks to the amazing work by Georgi Gerganov and contributors."
-        },
         "ggml": {
           "title": "ggml",
           "description": "Wydajne wykonywanie modelu rozpoznawania mowy Whisper od OpenAI",
           "details": "Phonara używa ggml do szybkiego, lokalnego przetwarzania mowy na tekst. Dzięki niesamowitej pracy Georgi Gerganova i współtwórców."
         }
       }
-    },
-    "postprocessing": {
-      "title": "Post Processing"
     }
   },
   "footer": {
@@ -974,7 +889,8 @@
     "restartFailed": "Update installed, but restart failed",
     "updateInstallFailed": "Failed to install update",
     "portableUpdateBrowseMessage": "Instalacji przenośnych nie można aktualizować automatycznie. Pobierz najnowszą wersję dla swojego systemu z GitHub Releases i zainstaluj ją w tym samym folderze — Twój folder Data/ (ustawienia, modele, nagrania) pozostaje na miejscu.",
-    "portableUpdateBrowseButton": "Otwórz GitHub Releases"
+    "portableUpdateBrowseButton": "Otwórz GitHub Releases",
+    "restart": "Uruchom ponownie, aby zaktualizować"
   },
   "whatsNew": {
     "title": "New in Phonara v{{version}}"
@@ -986,22 +902,19 @@
     "close": "Zamknij",
     "open": "Otwórz",
     "default": "Domyślne",
-    "enabled": "Włączone",
-    "disabled": "Wyłączone",
-    "on": "Włącz",
-    "off": "Wyłącz",
-    "yes": "Tak",
-    "no": "Nie",
     "noOptionsFound": "Nie znaleziono opcji",
     "clear": "Clear",
     "reset": "Reset",
-    "copy": "Kopiuj"
+    "copy": "Kopiuj",
+    "moreInformation": "Więcej informacji",
+    "selectOption": "Wybierz opcję…",
+    "retry": "Spróbuj ponownie",
+    "play": "Odtwórz",
+    "pause": "Wstrzymaj"
   },
   "accessibility": {
-    "permissionsRequired": "Wymagane uprawnienia dostępności",
     "permissionsDescription": "Phonara potrzebuje uprawnień dostępności, aby wpisywać transkrybowany tekst.",
-    "openSettings": "Otwórz ustawienia systemowe",
-    "dismiss": "Zamknij"
+    "openSettings": "Otwórz ustawienia systemowe"
   },
   "errors": {
     "loadDirectory": "Błąd wczytywania katalogu: {{error}}",
@@ -1021,42 +934,34 @@
     "pasteFailed": "Nie można było wkleić tekstu do aktywnej aplikacji.",
     "transcriptionFailedTitle": "Transkrypcja nie powiodła się",
     "microphoneDisconnectedTitle": "Microphone disconnected",
-    "microphoneDisconnected": "Dictation was interrupted. Phonara keeps the audio already captured and will try to transcribe it. The next available microphone will be used for your next dictation."
-  },
-  "appLanguage": {
-    "title": "Język aplikacji",
-    "description": "Zmień język interfejsu Phonara"
+    "microphoneDisconnected": "Dictation was interrupted. Phonara keeps the audio already captured and will try to transcribe it. The next available microphone will be used for your next dictation.",
+    "unknown": "Nieznany błąd",
+    "settingSaveFailed": "Nie udało się zapisać tego ustawienia. Przywrócono poprzednią wartość."
   },
   "overlay": {
     "transcribing": "Transkrypcja...",
     "processing": "Przetwarzanie...",
-    "cancelConfirm": "Esc again to cancel",
-    "pause": "Pause recording",
-    "resume": "Resume recording",
-    "cancel": "Cancel recording"
+    "pause": "Wstrzymaj nagrywanie",
+    "resume": "Wznów nagrywanie",
+    "cancel": "Anuluj nagrywanie"
   },
   "progressBar": {
     "downloading": "{{count}} downloading...",
     "downloadingSingle": "Downloading..."
   },
-  "theme": {
-    "title": "Motyw aplikacji",
-    "description": "Wybierz, czy Phonara ma podążać za motywem systemu, czy pozostać jasny lub ciemny",
-    "options": {
-      "system": "System",
-      "light": "Jasny",
-      "dark": "Ciemny"
-    }
-  },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} może blokować 1 skrót",
-    "blockedWithCulprit_other": "{{name}} może blokować {{count}} skrótów",
+    "blockedWithCulprit_other": "{{name}} może blokować skróty (łącznie: {{count}})",
     "blockedNoCulprit_one": "macOS tymczasowo blokuje 1 skrót",
-    "blockedNoCulprit_other": "macOS tymczasowo blokuje {{count}} skrótów",
+    "blockedNoCulprit_other": "macOS tymczasowo blokuje skróty (łącznie: {{count}})",
     "recorderBlockedWithCulprit": "{{name}} może blokować zmiany skrótów",
     "recorderBlockedNoCulprit": "macOS tymczasowo blokuje zmiany skrótów",
     "learnMore": "Jak to naprawić",
     "recorderBlocked": "Nie można teraz nagrać skrótu — Secure Input w macOS blokuje zdarzenia klawiszy. Najpierw rozwiąż ostrzeżenie o Secure Input.",
     "dismiss": "Odrzuć"
+  },
+  "appLanguage": {
+    "title": "Język aplikacji",
+    "description": "Zmień język interfejsu Phonara"
   }
 }

@@ -131,11 +131,11 @@ export const SoundPicker: React.FC<SoundPickerProps> = ({
         {selectedTheme === "custom" && (
           <div className="flex flex-col gap-1.5 text-xs">
             <div className="flex items-center gap-1.5">
-              <span className="text-muted-foreground min-w-[32px]">
+              <span className="text-text/60 min-w-[32px]">
                 {t("settings.sound.customSounds.start")}:
               </span>
               <span
-                className="text-muted-foreground truncate max-w-[140px]"
+                className="text-text/60 truncate max-w-[140px]"
                 title={customStartSound ?? undefined}
               >
                 {getFileName(customStartSound) ??
@@ -163,11 +163,11 @@ export const SoundPicker: React.FC<SoundPickerProps> = ({
               )}
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="text-muted-foreground min-w-[32px]">
+              <span className="text-text/60 min-w-[32px]">
                 {t("settings.sound.customSounds.stop")}:
               </span>
               <span
-                className="text-muted-foreground truncate max-w-[140px]"
+                className="text-text/60 truncate max-w-[140px]"
                 title={customStopSound ?? undefined}
               >
                 {getFileName(customStopSound) ??

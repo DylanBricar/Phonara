@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useSettings } from "../../hooks/useSettings";
+import { isComposingKeyEvent } from "../../lib/utils/keyboard";
 import { Input } from "../ui/Input";
 import { Button } from "../ui/Button";
 import { SettingContainer } from "../ui/SettingContainer";
@@ -55,6 +56,7 @@ export const TextReplacements: React.FC<TextReplacementsProps> = React.memo(
     };
 
     const handleKeyPress = (e: React.KeyboardEvent) => {
+      if (isComposingKeyEvent(e.nativeEvent)) return;
       if (e.key === "Enter") {
         e.preventDefault();
         handleAddRule();
@@ -76,26 +78,32 @@ export const TextReplacements: React.FC<TextReplacementsProps> = React.memo(
               value={findText}
               onChange={(e) => setFindText(e.target.value)}
               onKeyDown={handleKeyPress}
+              aria-label={t(
+                "settings.advanced.textReplacements.findPlaceholder",
+              )}
               placeholder={t(
                 "settings.advanced.textReplacements.findPlaceholder",
               )}
               variant="compact"
               disabled={isUpdating("text_replacements")}
             />
-            <span className="text-sm text-mid-gray">→</span>
+            <span className="text-sm text-text/60">→</span>
             <Input
               type="text"
               className="max-w-32"
               value={replaceText}
               onChange={(e) => setReplaceText(e.target.value)}
               onKeyDown={handleKeyPress}
+              aria-label={t(
+                "settings.advanced.textReplacements.replacePlaceholder",
+              )}
               placeholder={t(
                 "settings.advanced.textReplacements.replacePlaceholder",
               )}
               variant="compact"
               disabled={isUpdating("text_replacements")}
             />
-            <label className="flex items-center gap-1 text-xs text-mid-gray cursor-pointer select-none">
+            <label className="flex items-center gap-1 text-xs text-text/60 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={caseSensitive}
@@ -130,26 +138,24 @@ export const TextReplacements: React.FC<TextReplacementsProps> = React.memo(
                   variant="secondary"
                   size="sm"
                   className="inline-flex items-center gap-1 cursor-pointer"
-                  aria-label={t("settings.advanced.textReplacements.remove")}
+                  aria-label={`${t("settings.advanced.textReplacements.remove")}: ${rule.find}`}
                 >
                   <span className="font-mono text-xs">{rule.find}</span>
-                  <span className="text-mid-gray">→</span>
+                  <span className="text-text/60">→</span>
                   <span className="font-mono text-xs">
                     {rule.replace || (
-                      <span className="italic text-mid-gray/60">
+                      <span className="italic text-text/60">
                         {t("settings.advanced.textReplacements.emptyReplace")}
                       </span>
                     )}
                   </span>
                   {rule.case_sensitive && (
                     /* eslint-disable i18next/no-literal-string */
-                    <span className="text-[10px] text-mid-gray/80 ml-1">
-                      Aa
-                    </span>
+                    <span className="text-xs text-text/60 ms-1">Aa</span>
                     /* eslint-enable i18next/no-literal-string */
                   )}
                   <svg
-                    className="w-3 h-3 ml-1"
+                    className="w-3 h-3 ms-1"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"

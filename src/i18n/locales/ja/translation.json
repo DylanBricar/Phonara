@@ -172,8 +172,7 @@
       "languageCount": "{{total}}言語",
       "languageOnly": "{{language}}のみ",
       "translation": "英語への翻訳が可能",
-      "translate": "英語に翻訳",
-      "streaming": "話しながらリアルタイムで文字起こしを表示"
+      "translate": "英語に翻訳"
     },
     "statusCheckFailed": "Failed to check model status",
     "loadFailed": "Failed to load model",
@@ -182,7 +181,6 @@
   "settings": {
     "modelSettings": {
       "title": "{{model}} 設定",
-      "noSettingsNeeded": "このモデルは設定不要で自動的に動作します。",
       "gpuAcceleration": {
         "label": "GPUアクセラレーション",
         "description": "グラフィックカードを使用して文字起こしを高速化します。問題が発生した場合はこのオプションを無効にしてください（例：一部のAMD GPUでVulkanドライバーのバグにより出力が文字化けする場合）。CPUモードは低速ですが、より安定しています。"
@@ -228,13 +226,17 @@
           "copy_latest_history": {
             "name": "Copy Latest History",
             "description": "Copies the latest transcription entry to your clipboard."
+          },
+          "pause": {
+            "name": "一時停止のショートカット",
+            "description": "現在の録音を一時停止または再開します。"
           }
         },
         "errors": {
-          "restore": "元のショートカットを復元できませんでした",
           "set": "ショートカットを設定できませんでした: {{error}}",
-          "reset": "ショートカットを元の値にリセットできませんでした"
-        }
+          "inUse": "このショートカットは別の操作で使われています。"
+        },
+        "captureHint": "新しいショートカットを押してください。別の場所をクリックするとキャンセルします。"
       },
       "language": {
         "title": "言語",
@@ -242,10 +244,6 @@
         "searchPlaceholder": "言語を検索…",
         "noResults": "言語が見つかりません",
         "auto": "自動"
-      },
-      "pushToTalk": {
-        "label": "プッシュツートーク",
-        "description": "押し続けて録音、離して停止"
       },
       "transcribeFile": {
         "title": "Transcribe File",
@@ -286,20 +284,15 @@
       },
       "yourModels": "ダウンロード済みモデル",
       "availableModels": "ダウンロード可能",
-      "downloaded": "Downloaded",
-      "available": "Available to Download",
       "deleteConfirm": "{{modelName}}を削除してもよろしいですか? 再度使用するにはダウンロードが必要です。",
       "deleteActiveConfirm": "{{modelName}}は現在使用中のモデルです。削除すると、新しいモデルを選択するまで文字起こしが停止します。本当に削除しますか?",
       "deleteTitle": "モデルを削除",
       "filters": {
-        "allLanguages": "すべての言語",
-        "streaming": "リアルタイム文字起こしに対応するモデルを絞り込む",
-        "translation": "英語への翻訳に対応するモデルを絞り込む"
+        "allLanguages": "すべての言語"
       },
       "searchPlaceholder": "モデルを検索...",
       "noModelsMatch": "このフィルターに一致するモデルがありません。",
       "processingModels": {
-        "title": "Processing Models",
         "description": "Save LLM models for use in post-processing actions.",
         "noModels": "No processing models saved yet. Add one to use in your actions.",
         "addModel": "Add Processing Model",
@@ -311,18 +304,18 @@
         "save": "Save",
         "cancel": "Cancel",
         "fetchModels": "Fetch models",
-        "alreadySaved": "This model is already saved."
+        "fetchError": "モデル一覧を取得できませんでした。",
+        "saveError": "保存済みのモデルを更新できませんでした。"
       },
       "rescan": {
         "label": "再スキャン",
         "tooltip": "Phonara を使わずに models フォルダーまたは Hugging Face キャッシュに追加されたモデルを再スキャンします"
-      }
+      },
+      "deleteError": "このモデルを削除できませんでした。"
     },
     "sound": {
       "title": "サウンド",
       "microphone": {
-        "title": "マイク",
-        "description": "使用するマイクデバイスを選択",
         "placeholder": "マイクを選択…",
         "loading": "読み込み中…",
         "priority": {
@@ -398,8 +391,7 @@
         "output": "出力",
         "transcription": "文字起こし",
         "history": "履歴",
-        "experimental": "実験的",
-        "cloudModels": "Cloud Models"
+        "experimental": "実験的"
       },
       "experimentalToggle": {
         "label": "実験的な機能",
@@ -435,17 +427,6 @@
         "description": "システムトレイにPhonaraのアイコンを表示します。"
       },
       "overlay": {
-        "title": "オーバーレイ位置",
-        "description": "録音と文字起こし中に視覚的なフィードバックオーバーレイを表示。Linuxでは「なし」を推奨。",
-        "options": {
-          "none": "なし",
-          "bottom": "下",
-          "top": "上"
-        },
-        "highVisibility": {
-          "label": "High Visibility Overlay",
-          "description": "Add a red border to the recording overlay for better visibility."
-        },
         "borderColor": {
           "label": "Border Color",
           "description": "Custom border color for the recording overlay."
@@ -574,17 +555,7 @@
         "warningNonWhisper": "This prompt only applies to Whisper models. Your current model uses a different engine.",
         "warningAutoLanguage": "With auto language detection, the prompt may not match the detected language.",
         "presets": "Language presets",
-        "presetNone": "None",
-        "presetEnglish": "English",
-        "presetSpanish": "Spanish",
-        "presetFrench": "French",
-        "presetGerman": "German",
-        "presetPortuguese": "Portuguese",
-        "presetItalian": "Italian",
-        "presetRussian": "Russian",
-        "presetJapanese": "Japanese",
-        "presetChineseSimplified": "Chinese (Simplified)",
-        "presetChineseTraditional": "Chinese (Traditional)"
+        "presetNone": "None"
       },
       "voiceActivityDetection": {
         "title": "音声区間検出 (VAD)",
@@ -608,7 +579,6 @@
         "title": "ショートカット"
       },
       "api": {
-        "title": "API (OpenAI 互換)",
         "provider": {
           "title": "プロバイダー",
           "description": "OpenAI 互換のプロバイダーを選択。"
@@ -672,20 +642,16 @@
           "title": "選択したプロンプト",
           "description": "文字起こしを改善するテンプレートを選択するか、新しく作成します。プロンプトテキスト内で ${output} を使用して、キャプチャした文字起こしを参照します。"
         },
-        "noPrompts": "プロンプトがありません",
-        "selectPrompt": "プロンプトを選択",
         "createNew": "新しいプロンプトを作成",
         "promptLabel": "プロンプト名",
         "promptLabelPlaceholder": "プロンプト名を入力",
         "promptInstructions": "プロンプトの指示",
         "promptInstructionsPlaceholder": "文字起こし後に実行する指示を記述します。例: 以下のテキストの文法と明瞭さを改善してください: ${output}",
-        "promptTip": "ヒント: <code>${output}</code> を使用して、文字起こしテキストをプロンプトに挿入します。",
         "updatePrompt": "プロンプトを更新",
         "deletePrompt": "プロンプトを削除",
         "createPrompt": "プロンプトを作成",
-        "cancel": "キャンセル",
-        "selectToEdit": "上からプロンプトを選択して、詳細を表示・編集します。",
-        "createFirst": "上の「新しいプロンプトを作成」をクリックして、最初の後処理プロンプトを作成してください。"
+        "deleteConfirm": "プロンプト「{{name}}」を完全に削除しますか？",
+        "saveError": "プロンプトを保存できませんでした。"
       },
       "title": "Post Processing"
     },
@@ -699,54 +665,13 @@
       "unsave": "保存から削除",
       "delete": "エントリーを削除",
       "deleteError": "エントリーの削除に失敗しました。もう一度お試しください。",
-      "reprocess": "Reprocess with different model",
-      "reprocessing": "Reprocessing...",
-      "selectModel": "Select model",
-      "originalTranscript": "Original",
-      "postProcessed": "Post-processed",
-      "action": "Action {{key}}",
       "retranscribe": "再文字起こし",
       "retranscribeError": "再文字起こしに失敗しました。もう一度お試しください。",
       "transcribing": "文字起こし中...",
-      "transcriptionFailed": "文字起こしに失敗しました。リトライアイコンを使用して再文字起こしできます。"
-    },
-    "gemini": {
-      "title": "Gemini API",
-      "description": "Use Google's Gemini API for cloud-based transcription. Requires an API key.",
-      "apiKey": "API Key",
-      "apiKeyPlaceholder": "Enter your Gemini API key",
-      "model": "Model",
-      "modelDescription": "Select which Gemini model to use for transcription",
-      "apiKeyRequired": "API Key Required",
-      "apiKeyRequiredDescription": "Enter your Google Gemini API key to use cloud transcription.",
-      "selectModel": "Gemini Model",
-      "models": {
-        "gemini-2.0-flash": "Gemini 2.0 Flash (Free: 1500 req/day)",
-        "gemini-2.0-flash-lite": "Gemini 2.0 Flash Lite (Free: 1500 req/day)",
-        "gemini-2.5-flash": "Gemini 2.5 Flash (Free: 20 req/day)",
-        "gemini-2.5-pro": "Gemini 2.5 Pro (Free: 25 req/day)",
-        "gemini-1.5-flash": "Gemini 1.5 Flash (Free: 1500 req/day)"
-      },
-      "save": "Save",
-      "cancel": "Cancel"
-    },
-    "openai": {
-      "title": "OpenAI API",
-      "description": "Use OpenAI's API for cloud-based transcription. Requires an API key.",
-      "apiKey": "API Key",
-      "apiKeyPlaceholder": "Enter your OpenAI API key",
-      "model": "Model",
-      "modelDescription": "Select which OpenAI model to use for transcription",
-      "apiKeyRequired": "API Key Required",
-      "apiKeyRequiredDescription": "Enter your OpenAI API key to use cloud transcription (paid: ~$0.003/min).",
-      "selectModel": "OpenAI Model",
-      "models": {
-        "gpt-4o-mini-transcribe": "GPT-4o Mini Transcribe (cheapest, ~$0.003/min)",
-        "gpt-4o-transcribe": "GPT-4o Transcribe (best quality, ~$0.006/min)",
-        "whisper-1": "Whisper-1 (legacy, ~$0.006/min)"
-      },
-      "save": "Save",
-      "cancel": "Cancel"
+      "transcriptionFailed": "文字起こしに失敗しました。リトライアイコンを使用して再文字起こしできます。",
+      "deleteConfirm": "この音声入力と録音を完全に削除しますか？",
+      "loadError": "履歴を読み込めませんでした。",
+      "openFolderError": "録音フォルダを開けませんでした。"
     },
     "debug": {
       "title": "デバッグ",
@@ -792,7 +717,8 @@
       "historyLimit": {
         "title": "履歴上限",
         "description": "保持する履歴エントリーの最大数",
-        "entries": "件"
+        "entries": "件",
+        "lowerConfirm": "この上限を超える古い音声入力は、次の録音時に完全に削除されます。保存済みのものは残ります。"
       },
       "recordingRetention": {
         "title": "録音の自動削除",
@@ -802,7 +728,8 @@
         "days3": "3日後",
         "weeks2": "2週間後",
         "months3": "3ヶ月後",
-        "placeholder": "保持期間を選択…"
+        "placeholder": "保持期間を選択…",
+        "confirm": "この設定の対象外となる音声入力は、次の録音時に完全に削除されます。保存済みのものは残ります。"
       },
       "recordingsDirectory": {
         "title": "Recordings Directory",
@@ -837,11 +764,6 @@
         "title": "キーボード実装",
         "description": "キーボードショートカットのバックエンドを選択してください。",
         "bindingsReset": "キーボードショートカットに互換性がなかったため、デフォルトにリセットされました"
-      },
-      "paths": {
-        "appData": "アプリデータ:",
-        "models": "モデル:",
-        "settings": "設定:"
       },
       "pasteDelay": {
         "title": "貼り付け遅延(前)",
@@ -928,7 +850,8 @@
         "export": "Export",
         "import": "Import",
         "exportSuccess": "Settings exported successfully",
-        "importSuccess": "Settings imported successfully"
+        "importSuccess": "Settings imported successfully",
+        "error": "設定を転送できませんでした"
       },
       "sourceCode": {
         "title": "ソースコード",
@@ -942,20 +865,12 @@
       },
       "acknowledgments": {
         "title": "謝辞",
-        "whisper": {
-          "title": "Whisper.cpp",
-          "description": "OpenAIのWhisper自動音声認識モデルの高性能推論",
-          "details": "Phonaraは高速でローカルな音声からテキストへの変換にWhisper.cppを使用しています。Georgi Gerganov氏と貢献者の皆様の素晴らしい仕事に感謝します。"
-        },
         "ggml": {
           "title": "ggml",
           "description": "オンデバイス機械学習推論のための高性能テンソルライブラリ",
           "details": "Phonara のローカルの音声からテキストへの文字起こしは transcribe.cpp と ggml を基盤としています。Georgi Gerganov 氏と貢献者の皆様の素晴らしい仕事に感謝します。"
         }
       }
-    },
-    "postprocessing": {
-      "title": "Post Processing"
     }
   },
   "footer": {
@@ -974,7 +889,8 @@
     "restartFailed": "Update installed, but restart failed",
     "updateInstallFailed": "Failed to install update",
     "portableUpdateBrowseMessage": "ポータブル版は自動的に更新できません。GitHub Releases からお使いのシステム向けの最新版をダウンロードし、同じフォルダーにインストールしてください。Data フォルダー(設定、モデル、録音)はそのまま残ります。",
-    "portableUpdateBrowseButton": "GitHub Releases を開く"
+    "portableUpdateBrowseButton": "GitHub Releases を開く",
+    "restart": "再起動して更新"
   },
   "whatsNew": {
     "title": "New in Phonara v{{version}}"
@@ -986,22 +902,19 @@
     "close": "閉じる",
     "open": "開く",
     "default": "デフォルト",
-    "enabled": "有効",
-    "disabled": "無効",
-    "on": "オン",
-    "off": "オフ",
-    "yes": "はい",
-    "no": "いいえ",
     "noOptionsFound": "オプションが見つかりません",
     "clear": "クリア",
     "reset": "Reset",
-    "copy": "コピー"
+    "copy": "コピー",
+    "moreInformation": "詳細情報",
+    "selectOption": "オプションを選択…",
+    "retry": "再試行",
+    "play": "再生",
+    "pause": "一時停止"
   },
   "accessibility": {
-    "permissionsRequired": "アクセシビリティ権限が必要です",
     "permissionsDescription": "Phonaraが文字起こしテキストを入力するには、アクセシビリティ権限が必要です。",
-    "openSettings": "システム設定を開く",
-    "dismiss": "閉じる"
+    "openSettings": "システム設定を開く"
   },
   "errors": {
     "loadDirectory": "ディレクトリの読み込みエラー: {{error}}",
@@ -1021,32 +934,20 @@
     "pasteFailed": "アクティブなアプリにテキストを貼り付けられませんでした。",
     "transcriptionFailedTitle": "文字起こしに失敗しました",
     "microphoneDisconnectedTitle": "Microphone disconnected",
-    "microphoneDisconnected": "Dictation was interrupted. Phonara keeps the audio already captured and will try to transcribe it. The next available microphone will be used for your next dictation."
-  },
-  "appLanguage": {
-    "title": "アプリケーション言語",
-    "description": "Phonaraインターフェースの言語を変更"
+    "microphoneDisconnected": "Dictation was interrupted. Phonara keeps the audio already captured and will try to transcribe it. The next available microphone will be used for your next dictation.",
+    "unknown": "不明なエラー",
+    "settingSaveFailed": "この設定を保存できませんでした。以前の値に戻しました。"
   },
   "overlay": {
     "transcribing": "文字起こし中...",
     "processing": "処理中...",
-    "cancelConfirm": "Esc again to cancel",
-    "pause": "Pause recording",
-    "resume": "Resume recording",
-    "cancel": "Cancel recording"
+    "pause": "録音を一時停止",
+    "resume": "録音を再開",
+    "cancel": "録音をキャンセル"
   },
   "progressBar": {
     "downloading": "{{count}} downloading...",
     "downloadingSingle": "Downloading..."
-  },
-  "theme": {
-    "title": "アプリのテーマ",
-    "description": "Phonara をシステムのテーマに合わせるか、ライトまたはダークで固定するかを選択します",
-    "options": {
-      "system": "システム",
-      "light": "ライト",
-      "dark": "ダーク"
-    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} が1個のショートカットをブロックしている可能性があります",
@@ -1058,5 +959,9 @@
     "learnMore": "解決方法",
     "recorderBlocked": "現在ショートカットを記録できません。macOS の Secure Input がキーイベントをブロックしています。先に Secure Input の警告を解消してください。",
     "dismiss": "閉じる"
+  },
+  "appLanguage": {
+    "title": "アプリケーション言語",
+    "description": "Phonaraインターフェースの言語を変更"
   }
 }

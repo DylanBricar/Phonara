@@ -12,7 +12,6 @@ const LANGUAGE_ALIASES = new Map([
 
 export const LANGUAGES: Language[] = [
   { value: "auto", label: "Auto Detect" },
-  { value: "os-input", label: "Follow OS Input Language" },
   { value: "en", label: "English" },
   { value: CHINESE_LANGUAGE_CODE, label: "Chinese" },
   { value: "zh-Hans", label: "Chinese (Simplified)" },

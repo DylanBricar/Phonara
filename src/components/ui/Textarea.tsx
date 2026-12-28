@@ -1,4 +1,5 @@
 import React from "react";
+import { useSettingLabelId } from "./settingLabel";
 
 interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
   variant?: "default" | "compact";
@@ -9,6 +10,8 @@ export const Textarea: React.FC<TextareaProps> = ({
   variant = "default",
   ...props
 }) => {
+  const settingLabelId = useSettingLabelId();
+  const isNamed = props["aria-label"] || props["aria-labelledby"] || props.id;
   const baseClasses =
     "px-2 py-1 text-sm font-semibold bg-mid-gray/10 border border-mid-gray/80 rounded-md text-start transition-[background-color,border-color] duration-150 hover:bg-logo-primary/10 hover:border-logo-primary focus:outline-none focus:bg-logo-primary/10 focus:border-logo-primary resize-y";
 
@@ -19,6 +22,7 @@ export const Textarea: React.FC<TextareaProps> = ({
 
   return (
     <textarea
+      aria-labelledby={isNamed ? undefined : settingLabelId}
       className={`${baseClasses} ${variantClasses[variant]} ${className}`}
       {...props}
     />

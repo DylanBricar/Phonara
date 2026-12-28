@@ -64,7 +64,7 @@ export const MicrophoneSelector: React.FC<MicrophoneSelectorProps> = React.memo(
         layout="stacked"
       >
         <div className="space-y-3" data-testid="microphone-priority">
-          <p className="text-xs text-mid-gray">
+          <p className="text-xs text-text/60">
             {t("settings.sound.microphone.priority.hint")}
           </p>
           <div
@@ -88,29 +88,29 @@ export const MicrophoneSelector: React.FC<MicrophoneSelectorProps> = React.memo(
                     })
                   : t("settings.sound.microphone.priority.noDevice")}
               {status?.next?.is_default && (
-                <span className="ms-2 text-xs text-mid-gray">
+                <span className="ms-2 text-xs text-text/60">
                   {t("settings.sound.microphone.priority.systemDefault")}
                 </span>
               )}
             </p>
             {deferred && (
-              <p className="text-xs text-mid-gray">
+              <p className="text-xs text-text/60">
                 {t("settings.sound.microphone.priority.deferred")}
               </p>
             )}
           </div>
           {error && (
-            <p role="alert" className="text-sm text-red-500">
+            <p role="alert" className="text-sm text-error">
               {t("settings.sound.microphone.priority.refreshError")}
             </p>
           )}
           {!error && status?.error && (
-            <p role="alert" className="text-sm text-red-500">
+            <p role="alert" className="text-sm text-error">
               {t("settings.sound.microphone.priority.deviceError")}
             </p>
           )}
           {observationError && (
-            <p role="alert" className="text-sm text-red-500">
+            <p role="alert" className="text-sm text-error">
               {t("settings.sound.microphone.priority.observationError")}
             </p>
           )}
@@ -139,14 +139,14 @@ export const MicrophoneSelector: React.FC<MicrophoneSelectorProps> = React.memo(
                     data-microphone-id={preference.id ?? preference.name}
                   >
                     <span
-                      className="text-sm tabular-nums text-mid-gray"
+                      className="text-sm tabular-nums text-text/60"
                       aria-hidden="true"
                     >
                       {index + 1}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium break-words">{name}</p>
-                      <p className="text-xs text-mid-gray">
+                      <p className="text-xs text-text/60">
                         {device
                           ? t(
                               unavailability?.reason === "muted"
@@ -189,7 +189,7 @@ export const MicrophoneSelector: React.FC<MicrophoneSelectorProps> = React.memo(
                         </button>
                       )}
                       {duplicateName && preference.id && (
-                        <p className="text-xs text-mid-gray break-all">
+                        <p className="text-xs text-text/60 break-all">
                           {preference.id}
                         </p>
                       )}
@@ -256,7 +256,7 @@ export const MicrophoneSelector: React.FC<MicrophoneSelectorProps> = React.memo(
             </p>
           )}
           {priority.length > 0 && (
-            <p className="text-xs text-mid-gray">
+            <p className="text-xs text-text/60">
               {t("settings.sound.microphone.priority.fallback")}
             </p>
           )}

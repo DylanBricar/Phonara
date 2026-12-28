@@ -277,7 +277,11 @@ const RecordingOverlay: React.FC = () => {
   );
 
   const cancelBtn = (
-    <button className="sx" aria-label="cancel" onClick={handleCancel}>
+    <button
+      className="sx"
+      aria-label={t("overlay.cancel")}
+      onClick={handleCancel}
+    >
       <svg viewBox="0 0 16 16" aria-hidden="true">
         <path
           d="M4 4 L12 12 M12 4 L4 12"
@@ -307,7 +311,7 @@ const RecordingOverlay: React.FC = () => {
         {showTimer && <span className="stimer">{fmtTime(elapsed)}</span>}
         <button
           className="sx pause-button"
-          aria-label={isPaused ? "resume" : "pause"}
+          aria-label={t(isPaused ? "overlay.resume" : "overlay.pause")}
           onClick={handleTogglePause}
         >
           <svg viewBox="0 0 16 16" aria-hidden="true">

@@ -111,7 +111,9 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({ onError }) => {
                 setPendingModelId(null);
               }
             }
-          } catch {}
+          } catch (error) {
+            console.error("Failed to select the downloaded model:", error);
+          }
         }, 500);
       },
     );
@@ -135,20 +137,6 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({ onError }) => {
   }, [selectModel]);
 
   const handleModelSelect = async (modelId: string) => {
-    if (modelId === "gemini-api") {
-      const apiKey = getSetting("gemini_api_key") as string | undefined;
-      if (!apiKey || apiKey.length === 0) {
-        setShowModelDropdown(false);
-        return;
-      }
-    }
-    if (modelId === "openai-api") {
-      const apiKey = getSetting("openai_api_key") as string | undefined;
-      if (!apiKey || apiKey.length === 0) {
-        setShowModelDropdown(false);
-        return;
-      }
-    }
     setPendingModelId(modelId);
     setModelError(null);
     setShowModelDropdown(false);
@@ -251,7 +239,16 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({ onError }) => {
 
   return (
     <>
-      <div className="relative" ref={dropdownRef}>
+      <div
+        className="relative"
+        ref={dropdownRef}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || !showModelDropdown) return;
+          event.stopPropagation();
+          setShowModelDropdown(false);
+          dropdownRef.current?.querySelector("button")?.focus();
+        }}
+      >
         <ModelStatusButton
           status={getDisplayStatus()}
           displayText={getModelDisplayText()}
@@ -264,12 +261,6 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({ onError }) => {
             models={models}
             currentModelId={displayModelId}
             onModelSelect={handleModelSelect}
-            hasGeminiKey={
-              !!(getSetting("gemini_api_key") as string | undefined)
-            }
-            hasOpenaiKey={
-              !!(getSetting("openai_api_key") as string | undefined)
-            }
           />
         )}
       </div>

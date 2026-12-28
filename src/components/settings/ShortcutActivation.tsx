@@ -51,7 +51,7 @@ export const ShortcutActivationSetting: React.FC<ShortcutActivationProps> =
       >
         <Dropdown
           options={options}
-          menuClassName="right-0 w-80 max-w-[calc(100vw-2rem)]"
+          menuClassName="end-0 w-80 max-w-[calc(100vw-2rem)]"
           selectedValue={selected}
           onSelect={(value) =>
             updateSetting("shortcut_activation", value as ShortcutActivation)

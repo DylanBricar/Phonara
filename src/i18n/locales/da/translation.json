@@ -172,8 +172,7 @@
       "languageCount": "{{total}} sprog",
       "languageOnly": "Kun {{language}}",
       "translation": "Kan oversætte til engelsk",
-      "translate": "Oversæt",
-      "streaming": "Viser live transskription, mens du taler"
+      "translate": "Oversæt"
     },
     "statusCheckFailed": "Failed to check model status",
     "loadFailed": "Failed to load model",
@@ -182,7 +181,6 @@
   "settings": {
     "modelSettings": {
       "title": "{{model}}-indstillinger",
-      "noSettingsNeeded": "This model works automatically with no configuration needed.",
       "gpuAcceleration": {
         "label": "GPU Acceleration",
         "description": "Use your graphics card for faster transcription. Disable this if you experience issues (e.g. garbled output on some AMD GPUs due to a Vulkan driver bug). CPU mode is slower but more reliable."
@@ -217,14 +215,18 @@
           "copy_latest_history": {
             "name": "Copy Latest History",
             "description": "Copies the latest transcription entry to your clipboard."
+          },
+          "pause": {
+            "name": "Genvej til pause",
+            "description": "Sætter den aktuelle optagelse på pause eller genoptager den."
           }
         },
         "errors": {
-          "restore": "Kunne ikke gendanne den oprindelige genvej",
           "set": "Kunne ikke indstille genvej: {{error}}",
-          "reset": "Kunne ikke nulstille genvej til oprindelig indstilling"
+          "inUse": "Genvejen bruges allerede til en anden handling."
         },
-        "clickToSet": "Click to set"
+        "clickToSet": "Click to set",
+        "captureHint": "Tryk på den nye genvej. Klik et andet sted for at annullere."
       },
       "language": {
         "title": "Sprog",
@@ -246,10 +248,6 @@
           "push_to_talk": "Optager, mens du holder genvejen nede",
           "toggle": "Tryk på genvejen for at starte optagelsen, tryk igen for at stoppe"
         }
-      },
-      "pushToTalk": {
-        "label": "Push To Talk",
-        "description": "Hold to record, release to stop"
       },
       "transcribeFile": {
         "title": "Transcribe File",
@@ -277,9 +275,7 @@
       "deleteActiveConfirm": "{{modelName}} er din aktive model. Sletning af den vil stoppe transskriptioner, indtil du vælger en ny model. Er du sikker?",
       "deleteTitle": "Slet model",
       "filters": {
-        "allLanguages": "Alle sprog",
-        "streaming": "Filtrer modeller, der understøtter live transskription",
-        "translation": "Filtrer modeller, der understøtter oversættelse til engelsk"
+        "allLanguages": "Alle sprog"
       },
       "rescan": {
         "label": "Søg igen",
@@ -290,10 +286,7 @@
         "transcription": "Transcription",
         "processing": "Processing"
       },
-      "downloaded": "Downloaded",
-      "available": "Available to Download",
       "processingModels": {
-        "title": "Processing Models",
         "description": "Save LLM models for use in post-processing actions.",
         "noModels": "No processing models saved yet. Add one to use in your actions.",
         "addModel": "Add Processing Model",
@@ -305,14 +298,14 @@
         "save": "Save",
         "cancel": "Cancel",
         "fetchModels": "Fetch models",
-        "alreadySaved": "This model is already saved."
-      }
+        "fetchError": "Listen over modeller kunne ikke hentes.",
+        "saveError": "De gemte modeller kunne ikke opdateres."
+      },
+      "deleteError": "Modellen kunne ikke slettes."
     },
     "sound": {
       "title": "Lyd",
       "microphone": {
-        "title": "Mikrofon",
-        "description": "Vælg din foretrukne mikrofonenhed",
         "placeholder": "Vælg mikrofon...",
         "loading": "Indlæser...",
         "priority": {
@@ -388,8 +381,7 @@
         "output": "Output",
         "transcription": "Transskription",
         "history": "Historik",
-        "experimental": "Eksperimentel",
-        "cloudModels": "Cloud Models"
+        "experimental": "Eksperimentel"
       },
       "experimentalToggle": {
         "label": "Eksperimentelle funktioner",
@@ -441,17 +433,6 @@
             "bottom": "Bund",
             "top": "Top"
           }
-        },
-        "title": "Overlay Position",
-        "description": "Display visual feedback overlay during recording and transcription. On Linux 'None' is recommended.",
-        "options": {
-          "none": "None",
-          "bottom": "Bottom",
-          "top": "Top"
-        },
-        "highVisibility": {
-          "label": "High Visibility Overlay",
-          "description": "Add a red border to the recording overlay for better visibility."
         },
         "borderColor": {
           "label": "Border Color",
@@ -580,17 +561,7 @@
         "warningNonWhisper": "This prompt only applies to Whisper models. Your current model uses a different engine.",
         "warningAutoLanguage": "With auto language detection, the prompt may not match the detected language.",
         "presets": "Language presets",
-        "presetNone": "None",
-        "presetEnglish": "English",
-        "presetSpanish": "Spanish",
-        "presetFrench": "French",
-        "presetGerman": "German",
-        "presetPortuguese": "Portuguese",
-        "presetItalian": "Italian",
-        "presetRussian": "Russian",
-        "presetJapanese": "Japanese",
-        "presetChineseSimplified": "Chinese (Simplified)",
-        "presetChineseTraditional": "Chinese (Traditional)"
+        "presetNone": "None"
       }
     },
     "postProcessing": {
@@ -598,7 +569,6 @@
         "title": "Genvejstast"
       },
       "api": {
-        "title": "API (OpenAI-kompatibel)",
         "provider": {
           "title": "Udbyder",
           "description": "Vælg en OpenAI-kompatibel udbyder."
@@ -648,20 +618,16 @@
           "title": "Valgt prompt",
           "description": "Vælg en skabelon til at forfine transskriptioner, eller opret en ny. Brug ${output} i promptteksten for at referere til den fangede transskription."
         },
-        "noPrompts": "Ingen prompts tilgængelige",
-        "selectPrompt": "Vælg en prompt",
         "createNew": "Opret ny prompt",
         "promptLabel": "Promptnavn",
         "promptLabelPlaceholder": "Indtast promptnavn",
         "promptInstructions": "Promptinstruktioner",
         "promptInstructionsPlaceholder": "Skriv de instruktioner, der skal køres efter transskription. Eksempel: Forbedr grammatik og klarhed for følgende tekst: ${output}",
-        "promptTip": "Tip: Brug <code>${output}</code> til at indsætte den transskriberede tekst i din prompt.",
         "updatePrompt": "Opdater prompt",
         "deletePrompt": "Slet prompt",
         "createPrompt": "Opret prompt",
-        "cancel": "Annuller",
-        "selectToEdit": "Vælg en prompt ovenfor for at se og redigere dens detaljer.",
-        "createFirst": "Klik på 'Opret ny prompt' ovenfor for at oprette din første efterbehandlingsprompt."
+        "deleteConfirm": "Vil du slette prompten “{{name}}” permanent?",
+        "saveError": "Prompterne kunne ikke gemmes."
       },
       "cli": {
         "account": {
@@ -693,12 +659,9 @@
       "retranscribeError": "Kunne ikke transskribere igen. Prøv igen.",
       "transcribing": "Transskriberer...",
       "transcriptionFailed": "Transskription mislykkedes. Du kan transskribere igen ved hjælp af genforsøgsikonet.",
-      "reprocess": "Reprocess with different model",
-      "reprocessing": "Reprocessing...",
-      "selectModel": "Select model",
-      "originalTranscript": "Original",
-      "postProcessed": "Post-processed",
-      "action": "Action {{key}}"
+      "deleteConfirm": "Vil du slette denne diktering og dens optagelse permanent?",
+      "loadError": "Historikken kunne ikke indlæses.",
+      "openFolderError": "Mappen med optagelser kunne ikke åbnes."
     },
     "debug": {
       "title": "Fejlfinding",
@@ -744,7 +707,8 @@
       "historyLimit": {
         "title": "Historikgrænse",
         "description": "Maksimalt antal historikposter, der skal beholdes",
-        "entries": "poster"
+        "entries": "poster",
+        "lowerConfirm": "Ældre dikteringer ud over denne grænse slettes permanent ved næste optagelse. Gemte bevares."
       },
       "recordingRetention": {
         "title": "Automatisk sletning af optagelser",
@@ -754,7 +718,8 @@
         "days3": "Efter 3 dage",
         "weeks2": "Efter 2 uger",
         "months3": "Efter 3 måneder",
-        "placeholder": "Vælg opbevaringsperiode..."
+        "placeholder": "Vælg opbevaringsperiode...",
+        "confirm": "Dikteringer uden for denne regel slettes permanent ved næste optagelse. Gemte bevares."
       },
       "alwaysOnMicrophone": {
         "label": "Altid aktiv mikrofon",
@@ -780,11 +745,6 @@
         "title": "Tastaturimplementering",
         "description": "Vælg backend til tastaturgenveje.",
         "bindingsReset": "Tastaturgenveje var inkompatible og blev nulstillet til standard"
-      },
-      "paths": {
-        "appData": "Appdata:",
-        "models": "Modeller:",
-        "settings": "Indstillinger:"
       },
       "pasteDelay": {
         "title": "Forsinkelse af indsættelse (før)",
@@ -866,11 +826,6 @@
           "title": "ggml",
           "description": "Højtydende tensor-bibliotek til maskinlæringsinferens på enheden",
           "details": "Phonaras lokale tale-til-tekst funktionalitet er bygget på transcribe.cpp og ggml. Tak for det fantastiske arbejde af Georgi Gerganov og bidragyderne."
-        },
-        "whisper": {
-          "title": "Whisper.cpp",
-          "description": "High-performance inference of OpenAI's Whisper automatic speech recognition model",
-          "details": "Phonara uses Whisper.cpp for fast, local speech-to-text processing. Thanks to the amazing work by Georgi Gerganov and contributors."
         }
       },
       "exportImport": {
@@ -879,7 +834,8 @@
         "export": "Export",
         "import": "Import",
         "exportSuccess": "Settings exported successfully",
-        "importSuccess": "Settings imported successfully"
+        "importSuccess": "Settings imported successfully",
+        "error": "Indstillingerne kunne ikke overføres"
       }
     },
     "longAudioModel": {
@@ -891,44 +847,6 @@
       "thresholdDescription": "Switch to the long audio model when recording exceeds this duration.",
       "disabled": "Disabled",
       "seconds": "{{value}}s"
-    },
-    "gemini": {
-      "title": "Gemini API",
-      "description": "Use Google's Gemini API for cloud-based transcription. Requires an API key.",
-      "apiKey": "API Key",
-      "apiKeyPlaceholder": "Enter your Gemini API key",
-      "model": "Model",
-      "modelDescription": "Select which Gemini model to use for transcription",
-      "apiKeyRequired": "API Key Required",
-      "apiKeyRequiredDescription": "Enter your Google Gemini API key to use cloud transcription.",
-      "selectModel": "Gemini Model",
-      "models": {
-        "gemini-2.0-flash": "Gemini 2.0 Flash (Free: 1500 req/day)",
-        "gemini-2.0-flash-lite": "Gemini 2.0 Flash Lite (Free: 1500 req/day)",
-        "gemini-2.5-flash": "Gemini 2.5 Flash (Free: 20 req/day)",
-        "gemini-2.5-pro": "Gemini 2.5 Pro (Free: 25 req/day)",
-        "gemini-1.5-flash": "Gemini 1.5 Flash (Free: 1500 req/day)"
-      },
-      "save": "Save",
-      "cancel": "Cancel"
-    },
-    "openai": {
-      "title": "OpenAI API",
-      "description": "Use OpenAI's API for cloud-based transcription. Requires an API key.",
-      "apiKey": "API Key",
-      "apiKeyPlaceholder": "Enter your OpenAI API key",
-      "model": "Model",
-      "modelDescription": "Select which OpenAI model to use for transcription",
-      "apiKeyRequired": "API Key Required",
-      "apiKeyRequiredDescription": "Enter your OpenAI API key to use cloud transcription (paid: ~$0.003/min).",
-      "selectModel": "OpenAI Model",
-      "models": {
-        "gpt-4o-mini-transcribe": "GPT-4o Mini Transcribe (cheapest, ~$0.003/min)",
-        "gpt-4o-transcribe": "GPT-4o Transcribe (best quality, ~$0.006/min)",
-        "whisper-1": "Whisper-1 (legacy, ~$0.006/min)"
-      },
-      "save": "Save",
-      "cancel": "Cancel"
     },
     "appearance": {
       "title": "Appearance",
@@ -953,9 +871,6 @@
         "system": "System"
       },
       "overlay": "Overlay"
-    },
-    "postprocessing": {
-      "title": "Post Processing"
     }
   },
   "footer": {
@@ -974,7 +889,8 @@
     "portableUpdateBrowseButton": "Åbn GitHub Releases",
     "updateCheckFailed": "Failed to check for updates",
     "restartFailed": "Update installed, but restart failed",
-    "updateInstallFailed": "Failed to install update"
+    "updateInstallFailed": "Failed to install update",
+    "restart": "Genstart for at opdatere"
   },
   "whatsNew": {
     "title": "Nyt i Phonara v{{version}}"
@@ -989,19 +905,16 @@
     "clear": "Ryd",
     "noOptionsFound": "Ingen muligheder fundet",
     "default": "Default",
-    "enabled": "Enabled",
-    "disabled": "Disabled",
-    "on": "On",
-    "off": "Off",
-    "yes": "Yes",
-    "no": "No",
-    "reset": "Reset"
+    "reset": "Reset",
+    "moreInformation": "Flere oplysninger",
+    "selectOption": "Vælg en mulighed…",
+    "retry": "Prøv igen",
+    "play": "Afspil",
+    "pause": "Pause"
   },
   "accessibility": {
     "permissionsDescription": "Phonara har brug for tilgængelighedstilladelser for at skrive den transskriberede tekst.",
-    "openSettings": "Åbn systemindstillinger",
-    "permissionsRequired": "Accessibility Permissions Required",
-    "dismiss": "Dismiss"
+    "openSettings": "Åbn systemindstillinger"
   },
   "errors": {
     "loadDirectory": "Fejl ved indlæsning af mappe: {{error}}",
@@ -1021,28 +934,16 @@
     "pasteFailed": "Teksten kunne ikke indsættes i det aktive program.",
     "transcriptionFailedTitle": "Transskription mislykkedes",
     "microphoneDisconnectedTitle": "Microphone disconnected",
-    "microphoneDisconnected": "Dictation was interrupted. Phonara keeps the audio already captured and will try to transcribe it. The next available microphone will be used for your next dictation."
-  },
-  "appLanguage": {
-    "title": "Applikationssprog",
-    "description": "Skift sproget for Phonara-grænsefladen"
-  },
-  "theme": {
-    "title": "Applikationstema",
-    "description": "Vælg om Phonara skal følge dit systemtema eller forblive lyst eller mørkt",
-    "options": {
-      "system": "System",
-      "light": "Lys",
-      "dark": "Mørk"
-    }
+    "microphoneDisconnected": "Dictation was interrupted. Phonara keeps the audio already captured and will try to transcribe it. The next available microphone will be used for your next dictation.",
+    "unknown": "Ukendt fejl",
+    "settingSaveFailed": "Indstillingen kunne ikke gemmes. Den forrige værdi er gendannet."
   },
   "overlay": {
     "transcribing": "Transskriberer...",
     "processing": "Behandler...",
-    "cancelConfirm": "Esc again to cancel",
-    "pause": "Pause recording",
-    "resume": "Resume recording",
-    "cancel": "Cancel recording"
+    "pause": "Sæt optagelsen på pause",
+    "resume": "Genoptag optagelsen",
+    "cancel": "Annuller optagelsen"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokerer muligvis 1 genvej",
@@ -1058,5 +959,9 @@
   "progressBar": {
     "downloading": "{{count}} downloading...",
     "downloadingSingle": "Downloading..."
+  },
+  "appLanguage": {
+    "title": "Applikationssprog",
+    "description": "Skift sproget for Phonara-grænsefladen"
   }
 }
