@@ -36,15 +36,11 @@
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@tauri-apps/api": "^2.13.0",
-    "@tauri-apps/plugin-autostart": "~2.7.0",
-    "@tauri-apps/plugin-clipboard-manager": "~2.5.0",
     "@tauri-apps/plugin-dialog": "~2.9.0",
     "@tauri-apps/plugin-fs": "~2.8.0",
-    "@tauri-apps/plugin-global-shortcut": "~2.4.1",
     "@tauri-apps/plugin-opener": "~2.5.5",
     "@tauri-apps/plugin-os": "~2.4.0",
     "@tauri-apps/plugin-process": "~2.4.0",
-    "@tauri-apps/plugin-store": "~2.5.1",
     "@tauri-apps/plugin-updater": "~2.14.1",
     "i18next": "^27.2.17",
     "immer": "^11.2.26",
@@ -53,12 +49,9 @@
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.5",
     "react-markdown": "^10.1.0",
-    "react-select": "^5.10.2",
-    "remark-gfm": "^4.0.1",
     "sonner": "^2.0.8",
     "tailwindcss": "^4.3.5",
     "tauri-plugin-macos-permissions-api": "2.3.0",
-    "zod": "^4.6.7",
     "zustand": "^5.1.1"
   },
   "devDependencies": {
