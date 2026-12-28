@@ -30,6 +30,7 @@ use crate::clipboard::send_return_key;
 use crate::input::EnigoState;
 use crate::settings::{AutoSubmitKey, ClipboardHandling, PasteMethod};
 use windows::Win32::Foundation::GlobalFree;
+use windows::Win32::Graphics::Gdi::{DeleteObject, HGDIOBJ};
 use windows::Win32::System::DataExchange::{
     CloseClipboard, EmptyClipboard, EnumClipboardFormats, GetClipboardData, GetClipboardOwner,
     GetClipboardSequenceNumber, OpenClipboard, RegisterClipboardFormatW, SetClipboardData,
@@ -77,6 +78,21 @@ pub(super) struct WinTxShared {
     /// on the clipboard as plain text instead of restoring the snapshot.
     preserve_transcript: bool,
     transaction: Arc<PasteTransaction>,
+}
+
+impl Drop for WinTxShared {
+    fn drop(&mut self) {
+        // A bitmap that was never handed back to the clipboard is still ours.
+        let bitmap = self
+            .saved_bitmap
+            .get_mut()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(raw) = bitmap.take() {
+            unsafe {
+                let _ = DeleteObject(HGDIOBJ(raw as *mut _));
+            }
+        }
+    }
 }
 
 /// The transaction currently holding the clipboard, if any. A new
@@ -298,7 +314,10 @@ unsafe fn restore_snapshot(shared: &WinTxShared) {
     }
     if let Ok(mut bitmap) = shared.saved_bitmap.lock() {
         if let Some(raw) = bitmap.take() {
-            let _ = SetClipboardData(CF_BITMAP.0 as u32, Some(HANDLE(raw as *mut _)));
+            // The clipboard owns the bitmap only once this succeeds.
+            if SetClipboardData(CF_BITMAP.0 as u32, Some(HANDLE(raw as *mut _))).is_err() {
+                let _ = DeleteObject(HGDIOBJ(raw as *mut _));
+            }
         }
     }
     let _ = CloseClipboard();

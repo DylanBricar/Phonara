@@ -7,6 +7,7 @@ mod autostart;
 mod catalog;
 pub mod cli;
 mod clipboard;
+mod clipboard_snapshot;
 mod commands;
 pub mod engine_supervisor;
 mod helpers;
