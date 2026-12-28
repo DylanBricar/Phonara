@@ -22,13 +22,15 @@ impl ClipboardSnapshot {
         {
             return Self {
                 items: Some(items),
-                text: None,
+                // Writing the items back clears the clipboard first: the text
+                // is what remains if that write is refused.
+                text: read_text(app),
                 image: None,
             };
         }
 
         let clipboard = app.clipboard();
-        let text = clipboard.read_text().ok().filter(|text| !text.is_empty());
+        let text = read_text(app);
         // Reading an image decodes the whole bitmap, so only look for one when
         // there is no text to restore.
         let image = if text.is_none() {
@@ -68,6 +70,13 @@ impl ClipboardSnapshot {
             let _ = clipboard.clear();
         }
     }
+}
+
+fn read_text(app: &AppHandle) -> Option<String> {
+    app.clipboard()
+        .read_text()
+        .ok()
+        .filter(|text| !text.is_empty())
 }
 
 #[cfg(target_os = "macos")]
