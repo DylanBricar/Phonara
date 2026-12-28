@@ -13,7 +13,7 @@ use log::{debug, error, info};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 const STREAM_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 const SILERO_VAD_THRESHOLD: f32 = 0.3;
@@ -679,28 +679,43 @@ impl AudioRecordingManager {
                 return Err(msg);
             }
 
-            if let Some(rec) = self.recorder.lock().unwrap().as_ref() {
-                match rec.start(vad_policy) {
-                    Ok(receiver) => {
-                        let generation = self.capture_generation.fetch_add(1, Ordering::AcqRel) + 1;
-                        *self.is_recording.lock().unwrap() = true;
-                        self.set_state(
-                            &mut state,
-                            RecordingState::Recording {
-                                binding_id: binding_id.to_string(),
-                                generation,
-                            },
-                        );
-                        debug!("Recording requested for binding {binding_id}");
-                        return Ok(RecordingReadiness {
-                            receiver,
+            let started = self
+                .recorder
+                .lock()
+                .unwrap()
+                .as_ref()
+                .ok_or_else(|| "Recorder not available".to_string())
+                .and_then(|recorder| {
+                    recorder
+                        .start(vad_policy)
+                        .map_err(|error| format!("Failed to start recorder: {error}"))
+                });
+            match started {
+                Ok(receiver) => {
+                    let generation = self.capture_generation.fetch_add(1, Ordering::AcqRel) + 1;
+                    *self.is_recording.lock().unwrap() = true;
+                    self.set_state(
+                        &mut state,
+                        RecordingState::Recording {
+                            binding_id: binding_id.to_string(),
                             generation,
-                        });
+                        },
+                    );
+                    debug!("Recording requested for binding {binding_id}");
+                    Ok(RecordingReadiness {
+                        receiver,
+                        generation,
+                    })
+                }
+                Err(error) => {
+                    // Nothing will stop a recording that never began, so an
+                    // on-demand microphone must not stay open.
+                    if matches!(*self.mode.lock().unwrap(), MicrophoneMode::OnDemand) {
+                        self.stop_microphone_stream();
                     }
-                    Err(error) => return Err(format!("Failed to start recorder: {error}")),
+                    Err(error)
                 }
             }
-            Err("Recorder not available".to_string())
         } else {
             Err("Already recording".to_string())
         }
@@ -855,6 +870,8 @@ impl AudioRecordingManager {
                         Ok(buf) => buf,
                         Err(e) => {
                             error!("stop() failed: {e}");
+                            self.publish_microphone_error(format!("Recording was lost: {e}"));
+                            self.emit_recording_error(e.to_string());
                             Vec::new()
                         }
                     }
@@ -896,6 +913,14 @@ impl AudioRecordingManager {
             _ => None,
         }
     }
+
+    fn emit_recording_error(&self, detail: String) {
+        let _ = self.app_handle.emit(
+            "recording-error",
+            serde_json::json!({ "error_type": "unknown", "detail": detail }),
+        );
+    }
+
     pub fn is_recording(&self) -> bool {
         // Lock-free: mirrors the `state` {Recording, Stopping} membership via
         // an atomic maintained by `set_state()`. Polled from the webview/main
@@ -909,6 +934,9 @@ impl AudioRecordingManager {
     pub fn cancel_recording(&self) {
         self.invalidate_recording_readiness();
         self.cancel_generation.fetch_add(1, Ordering::AcqRel);
+        // The stream may stay open after a cancel (always-on or lazy close), so
+        // closing it cannot be relied on to restore the system output.
+        self.remove_mute();
         let mut state = self.state.lock().unwrap();
 
         match *state {

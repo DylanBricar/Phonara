@@ -7,6 +7,7 @@ use crate::managers::history::HistoryManager;
 use crate::managers::model::ModelManager;
 use crate::managers::transcription::StreamWorkKind;
 use crate::managers::transcription::TranscriptionManager;
+use crate::saved_recording::{history_recording_name, save_recording, UnsavedRecording};
 use crate::settings::{
     get_settings, is_cli_post_process_provider, AppSettings, OverlayStyle, PostProcessAction,
     APPLE_INTELLIGENCE_PROVIDER_ID,
@@ -22,8 +23,6 @@ use log::{debug, error, warn};
 use once_cell::sync::Lazy;
 use std::collections::HashMap;
 use std::future::Future;
-use std::path::Path;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::Manager;
@@ -31,8 +30,6 @@ use tauri::{AppHandle, Emitter};
 
 const CANCELLATION_POLL_INTERVAL: Duration = Duration::from_millis(25);
 const EMPTY_CUSTOM_WORDS: &str = "(none provided)";
-static MISSING_RECORDING_SEQUENCE: AtomicU64 = AtomicU64::new(0);
-static RECORDING_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
 /// A finishing or cancelled pipeline may outlive the session whose UI it owns.
 /// The lock orders the generation check and UI update against the next start.
@@ -83,45 +80,6 @@ fn finish_recording_ui(app: &AppHandle, session: u64) {
         utils::hide_recording_overlay(app);
         set_tray_state(app, TrayIconState::Idle);
     });
-}
-
-fn history_recording_name(saved_file_name: Option<String>) -> String {
-    saved_file_name.unwrap_or_else(|| {
-        format!(
-            "phonara-missing-{}-{}-{}.wav",
-            chrono::Utc::now().timestamp_micros(),
-            std::process::id(),
-            MISSING_RECORDING_SEQUENCE.fetch_add(1, Ordering::Relaxed),
-        )
-    })
-}
-
-/// Save a recording under an unused name. `save_wav_file` atomically claims each
-/// candidate so concurrent tasks and older files cannot overwrite one another.
-fn save_recording(
-    recordings_dir: &Path,
-    samples: &[f32],
-    timestamp_millis: i64,
-) -> anyhow::Result<String> {
-    loop {
-        let sequence = RECORDING_SEQUENCE
-            .try_update(Ordering::Relaxed, Ordering::Relaxed, |sequence| {
-                sequence.checked_add(1)
-            })
-            .map_err(|_| anyhow::anyhow!("No unused recording filename available"))?;
-        let file_name = format!(
-            "phonara-{timestamp_millis}-{}-{sequence}.wav",
-            std::process::id(),
-        );
-        match crate::audio_toolkit::save_wav_file(recordings_dir.join(&file_name), samples) {
-            Ok(()) => return Ok(file_name),
-            Err(error)
-                if error
-                    .downcast_ref::<std::io::Error>()
-                    .is_some_and(|error| error.kind() == std::io::ErrorKind::AlreadyExists) => {}
-            Err(error) => return Err(error),
-        }
-    }
 }
 
 #[derive(Clone, serde::Serialize)]
@@ -1101,8 +1059,12 @@ impl ShortcutAction for TranscribeAction {
                     };
 
                     // Await WAV save and verify
+                    let mut unsaved_recording = None;
                     let saved_file_name = match wav_handle.await {
                         Ok(Ok(file_name)) => {
+                            unsaved_recording = Some(UnsavedRecording::new(
+                                recordings_dir_for_verify.join(&file_name),
+                            ));
                             match crate::audio_toolkit::verify_wav_file(
                                 recordings_dir_for_verify.join(&file_name),
                                 sample_count,
@@ -1110,6 +1072,7 @@ impl ShortcutAction for TranscribeAction {
                                 Ok(()) => Some(file_name),
                                 Err(e) => {
                                     error!("WAV verification failed: {}", e);
+                                    unsaved_recording = None;
                                     None
                                 }
                             }
@@ -1214,6 +1177,9 @@ impl ShortcutAction for TranscribeAction {
                                 return;
                             }
 
+                            if let Some(recording) = unsaved_recording.take() {
+                                recording.keep();
+                            }
                             // Text remains recoverable even when audio cannot be
                             // saved. Missing audio is already handled by history.
                             if let Err(err) = hm.save_entry(
@@ -1273,6 +1239,9 @@ impl ShortcutAction for TranscribeAction {
                             // Surface the failure to the UI (toast). The full
                             // message is also in phonara.log via the line above.
                             let _ = ah.emit("transcription-error", err.to_string());
+                            if let Some(recording) = unsaved_recording.take() {
+                                recording.keep();
+                            }
                             // Save the failure even if audio is unavailable.
                             if let Err(save_err) =
                                 hm.save_entry(file_name, String::new(), post_process, None, None)
@@ -1311,29 +1280,6 @@ impl ShortcutAction for CancelAction {
     }
 }
 
-// Test Action
-struct TestAction;
-
-impl ShortcutAction for TestAction {
-    fn start(&self, app: &AppHandle, binding_id: &str, shortcut_str: &str) {
-        log::info!(
-            "Shortcut ID '{}': Started - {} (App: {})", // Changed "Pressed" to "Started" for consistency
-            binding_id,
-            shortcut_str,
-            app.package_info().name
-        );
-    }
-
-    fn stop(&self, app: &AppHandle, binding_id: &str, shortcut_str: &str) {
-        log::info!(
-            "Shortcut ID '{}': Stopped - {} (App: {})", // Changed "Released" to "Stopped" for consistency
-            binding_id,
-            shortcut_str,
-            app.package_info().name
-        );
-    }
-}
-
 // Static Action Map
 pub static ACTION_MAP: Lazy<HashMap<String, Arc<dyn ShortcutAction>>> = Lazy::new(|| {
     let mut map = HashMap::new();
@@ -1351,19 +1297,14 @@ pub static ACTION_MAP: Lazy<HashMap<String, Arc<dyn ShortcutAction>>> = Lazy::ne
         "cancel".to_string(),
         Arc::new(CancelAction) as Arc<dyn ShortcutAction>,
     );
-    map.insert(
-        "test".to_string(),
-        Arc::new(TestAction) as Arc<dyn ShortcutAction>,
-    );
     map
 });
 
 #[cfg(test)]
 mod tests {
     use super::{
-        complete_unless_cancelled, history_recording_name, is_blank_transcription,
-        render_prompt_template, save_recording, should_use_streaming_overlay,
-        ProcessedTranscription, RecordingUiSession,
+        complete_unless_cancelled, is_blank_transcription, render_prompt_template,
+        should_use_streaming_overlay, ProcessedTranscription, RecordingUiSession,
     };
     use crate::settings::OverlayStyle;
     use std::future;
@@ -1411,91 +1352,6 @@ mod tests {
         finish_tx.send(()).unwrap();
         assert!(update.join().unwrap());
         assert_ne!(sessions.start(), old_session);
-    }
-
-    #[test]
-    fn saving_recording_preserves_legacy_audio_and_history_filename() {
-        let directory = tempfile::tempdir().expect("create recording directory");
-        let existing = directory.path().join("phonara-123.wav");
-        std::fs::write(&existing, b"existing audio").expect("write existing recording");
-
-        let name = save_recording(directory.path(), &[0.25, -0.25], 123)
-            .expect("save a different recording");
-
-        assert_ne!(name, "phonara-123.wav");
-        assert_eq!(
-            std::fs::read(existing).expect("read original"),
-            b"existing audio"
-        );
-        crate::audio_toolkit::verify_wav_file(directory.path().join(name), 2)
-            .expect("new recording remains readable using its history filename");
-    }
-
-    #[test]
-    fn concurrent_recordings_with_the_same_timestamp_keep_distinct_audio() {
-        let directory = tempfile::tempdir().expect("create recording directory");
-        let barrier = Arc::new(std::sync::Barrier::new(8));
-        let handles = (1..=8)
-            .map(|sample_count| {
-                let recordings_dir = directory.path().to_path_buf();
-                let barrier = Arc::clone(&barrier);
-                thread::spawn(move || {
-                    let samples = vec![sample_count as f32 / 16.0; sample_count];
-                    barrier.wait();
-                    let name = save_recording(&recordings_dir, &samples, 123)
-                        .expect("save simultaneous recording");
-                    (name, sample_count)
-                })
-            })
-            .collect::<Vec<_>>();
-        let recordings = handles
-            .into_iter()
-            .map(|handle| handle.join().expect("recording thread"))
-            .collect::<Vec<_>>();
-        let names = recordings
-            .iter()
-            .map(|(name, _)| name)
-            .collect::<std::collections::HashSet<_>>();
-        assert_eq!(names.len(), 8);
-        for (name, sample_count) in recordings {
-            let path = directory.path().join(name);
-            crate::audio_toolkit::verify_wav_file(&path, sample_count)
-                .expect("recording keeps its own samples");
-            let samples = crate::audio_toolkit::read_wav_samples(path).expect("read saved audio");
-            assert!(samples.iter().all(|sample| {
-                (sample - sample_count as f32 / 16.0).abs() < 1.0 / i16::MAX as f32
-            }));
-        }
-    }
-
-    #[test]
-    fn recording_io_error_returns_without_retrying() {
-        let directory = tempfile::tempdir().expect("create recording directory");
-        assert!(save_recording(&directory.path().join("missing"), &[0.25], 123).is_err());
-    }
-
-    #[test]
-    fn recording_names_remain_distinct_after_changing_directories() {
-        let first = tempfile::tempdir().expect("create first recording directory");
-        let second = tempfile::tempdir().expect("create second recording directory");
-        let first_name = save_recording(first.path(), &[0.25], 123).expect("save first audio");
-        let second_name = save_recording(second.path(), &[0.5], 123).expect("save second audio");
-
-        assert_ne!(first_name, second_name);
-        assert!(first.path().join(first_name).is_file());
-        assert!(second.path().join(second_name).is_file());
-    }
-
-    #[test]
-    fn missing_audio_still_has_a_distinct_history_reference() {
-        let existing = "phonara-123.wav".to_string();
-        assert_eq!(history_recording_name(Some(existing.clone())), existing);
-        let first = history_recording_name(None);
-        let second = history_recording_name(None);
-        assert_ne!(first, second);
-        assert!(first.starts_with("phonara-missing-"));
-        assert!(first.ends_with(".wav"));
-        assert_eq!(std::path::Path::new(&first).components().count(), 1);
     }
 
     #[test]

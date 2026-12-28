@@ -53,13 +53,6 @@ pub trait VoiceActivityDetector: Send + Sync {
     }
 
     fn reset(&mut self) {}
-
-    /// Reset per-utterance smoothing without rebuilding the underlying model.
-    /// Detectors that do not distinguish the two reset levels may perform a
-    /// full reset.
-    fn soft_reset(&mut self) {
-        self.reset();
-    }
 }
 
 /// End-of-recording snapshot of a smoothing detector's state. Voiced frames
