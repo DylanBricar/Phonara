@@ -3,7 +3,6 @@ use super::model_capabilities::{
 };
 use crate::settings::{get_settings, update_settings};
 use anyhow::Result;
-use flate2::read::GzDecoder;
 use hf_hub::api::tokio::{ApiBuilder, CancellationToken, Progress};
 use hf_hub::{Cache, Repo, RepoType};
 use log::{debug, error, info, warn};
@@ -11,15 +10,14 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use tar::Archive;
 use tauri::{AppHandle, Emitter, Manager};
 
 mod download;
+mod extract;
 
 use download::{HttpDownloadOutcome, DOWNLOAD_STALL_TIMEOUT};
 
@@ -1651,7 +1649,13 @@ impl ModelManager {
             let models = self.available_models.lock().unwrap();
             let available_model = models
                 .values()
-                .find(|model| model.is_downloaded)
+                .filter(|model| model.is_downloaded)
+                // Map order is random: prefer the most accurate, then by id.
+                .max_by(|a, b| {
+                    a.accuracy_score
+                        .total_cmp(&b.accuracy_score)
+                        .then_with(|| b.id.cmp(&a.id))
+                })
                 .map(|model| (model.id.clone(), model.name.clone()));
             drop(models);
 
@@ -2259,6 +2263,9 @@ impl ModelManager {
             return Ok(());
         }
 
+        self.verify_hf_download(&model_id, &repo_id, &revision, &filename)
+            .await?;
+
         if self.local_artifact(model_info).is_none() {
             return Err(anyhow::anyhow!(
                 "Hugging Face download completed without a local artifact for {}",
@@ -2275,6 +2282,38 @@ impl ModelManager {
         drop(cleanup);
         let _ = self.app_handle.emit("model-download-complete", &model_id);
         info!("HF model {} downloaded", model_id);
+        Ok(())
+    }
+
+    /// Checks a catalog file fetched from Hugging Face against the hash built
+    /// into the app. hf-hub only checks the length.
+    async fn verify_hf_download(
+        &self,
+        model_id: &str,
+        repo_id: &str,
+        revision: &str,
+        filename: &str,
+    ) -> Result<()> {
+        let Some(expected) = crate::catalog::file_in_catalog(filename, Some(repo_id))
+            .and_then(|(_, file)| file.sha256.clone())
+        else {
+            return Ok(());
+        };
+        // A mirror fallback lands in the models directory, already verified.
+        let Some(path) = hf_cached_path(repo_id, revision, filename) else {
+            return Ok(());
+        };
+        let _ = self.app_handle.emit("model-verification-started", model_id);
+        let actual = tokio::task::spawn_blocking(move || Self::compute_sha256(&path)).await??;
+        if actual != expected {
+            Self::delete_hf_cache_file(repo_id, revision, filename);
+            return Err(anyhow::anyhow!(
+                "Download verification failed for model {model_id}: file is corrupt. Please retry."
+            ));
+        }
+        let _ = self
+            .app_handle
+            .emit("model-verification-completed", model_id);
         Ok(())
     }
 
@@ -2381,101 +2420,15 @@ impl ModelManager {
 
         // Handle directory-based models (extract tar.gz) vs file-based models
         if model_info.is_directory {
-            // Track that this model is being extracted
-            {
-                let mut extracting = self.extracting_models.lock().unwrap();
-                extracting.insert(model_id.to_string());
-            }
-
-            // Emit extraction started event
-            let _ = self.app_handle.emit("model-extraction-started", model_id);
-            info!("Extracting archive for directory-based model: {}", model_id);
-
-            // Use a temporary extraction directory to ensure atomic operations
-            let temp_extract_dir = self
-                .models_dir
-                .join(format!("{}.extracting", model_info.filename));
-            let final_model_dir = self.models_dir.join(&model_info.filename);
-
-            // Clean up any previous incomplete extraction
-            if temp_extract_dir.exists() {
-                let _ = fs::remove_dir_all(&temp_extract_dir);
-            }
-
-            // Create temporary extraction directory
-            fs::create_dir_all(&temp_extract_dir)?;
-
-            // Open the downloaded tar.gz file
-            let tar_gz = File::open(&partial_path)?;
-            let tar = GzDecoder::new(tar_gz);
-            let mut archive = Archive::new(tar);
-
-            // Extract to the temporary directory first
-            archive.unpack(&temp_extract_dir).map_err(|e| {
-                let error_msg = format!("Failed to extract archive: {}", e);
-                // Clean up failed extraction
-                let _ = fs::remove_dir_all(&temp_extract_dir);
-                // Delete the corrupt partial file so the next download attempt starts fresh
-                // instead of resuming from a broken archive (issue #858).
-                let _ = fs::remove_file(&partial_path);
-                // Remove from extracting set
-                {
-                    let mut extracting = self.extracting_models.lock().unwrap();
-                    extracting.remove(model_id);
-                }
-                let _ = self.app_handle.emit(
-                    "model-extraction-failed",
-                    &serde_json::json!({
-                        "model_id": model_id,
-                        "error": error_msg
-                    }),
-                );
-                anyhow::anyhow!(error_msg)
-            })?;
-
-            if cancel_token.is_cancelled() {
-                let _ = fs::remove_dir_all(&temp_extract_dir);
-                self.extracting_models.lock().unwrap().remove(model_id);
+            let extracted = self
+                .extract_model(model_id, &model_info.filename, &partial_path, &cancel_token)
+                .await?;
+            if !extracted {
                 info!("Download cancelled after extraction: {}", model_id);
                 drop(cleanup);
                 let _ = self.app_handle.emit("model-download-cancelled", model_id);
                 return Ok(());
             }
-
-            // Find the actual extracted directory (archive might have a nested structure)
-            let extracted_dirs: Vec<_> = fs::read_dir(&temp_extract_dir)?
-                .filter_map(|entry| entry.ok())
-                .filter(|entry| entry.file_type().map(|ft| ft.is_dir()).unwrap_or(false))
-                .collect();
-
-            if extracted_dirs.len() == 1 {
-                // Single directory extracted, move it to the final location
-                let source_dir = extracted_dirs[0].path();
-                if final_model_dir.exists() {
-                    fs::remove_dir_all(&final_model_dir)?;
-                }
-                fs::rename(&source_dir, &final_model_dir)?;
-                // Clean up temp directory
-                let _ = fs::remove_dir_all(&temp_extract_dir);
-            } else {
-                // Multiple items or no directories, rename the temp directory itself
-                if final_model_dir.exists() {
-                    fs::remove_dir_all(&final_model_dir)?;
-                }
-                fs::rename(&temp_extract_dir, &final_model_dir)?;
-            }
-
-            info!("Successfully extracted archive for model: {}", model_id);
-            // Remove from extracting set
-            {
-                let mut extracting = self.extracting_models.lock().unwrap();
-                extracting.remove(model_id);
-            }
-            // Emit extraction completed event
-            let _ = self.app_handle.emit("model-extraction-completed", model_id);
-
-            // Remove the downloaded tar.gz file
-            let _ = fs::remove_file(&partial_path);
         } else {
             // Move partial file to final location for file-based models
             fs::rename(&partial_path, &model_path)?;
@@ -2778,6 +2731,7 @@ impl ModelManager {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs::File;
     use std::io::{Seek, SeekFrom, Write};
     use tempfile::TempDir;
 
