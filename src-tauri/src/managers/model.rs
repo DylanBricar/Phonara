@@ -2304,8 +2304,13 @@ impl ModelManager {
             return Ok(());
         };
         let _ = self.app_handle.emit("model-verification-started", model_id);
-        let actual = tokio::task::spawn_blocking(move || Self::compute_sha256(&path)).await??;
-        if actual != expected {
+        let actual = tokio::task::spawn_blocking(move || Self::compute_sha256(&path))
+            .await
+            .map_err(anyhow::Error::from)
+            .and_then(|hash| hash)
+            .inspect_err(|error| warn!("Could not verify model {model_id}: {error}"));
+        // A file that cannot be hashed must not pass for an installed model.
+        if actual.ok().as_ref() != Some(&expected) {
             Self::delete_hf_cache_file(repo_id, revision, filename);
             return Err(anyhow::anyhow!(
                 "Download verification failed for model {model_id}: file is corrupt. Please retry."

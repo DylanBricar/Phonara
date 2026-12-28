@@ -53,18 +53,9 @@ impl ModelArchive {
         if self.temporary.exists() {
             let _ = fs::remove_dir_all(&self.temporary);
         }
-        match &result {
-            Ok(true) => {
-                let _ = fs::remove_file(&self.archive);
-            }
-            // The archive is fine, only space is missing: keep it so a retry
-            // does not download it again.
-            Err(error) if error.kind() == io::ErrorKind::StorageFull => {}
-            // Never resume from a broken archive (issue #858).
-            Err(_) => {
-                let _ = fs::remove_file(&self.archive);
-            }
-            Ok(false) => {}
+        // Otherwise the archive is still good: cancelled, or a model file is locked.
+        if matches!(result, Ok(true)) {
+            let _ = fs::remove_file(&self.archive);
         }
         result
     }
@@ -74,7 +65,7 @@ impl ModelArchive {
             fs::remove_dir_all(&self.temporary)?;
         }
         fs::create_dir_all(&self.temporary)?;
-        Archive::new(GzDecoder::new(File::open(&self.archive)?)).unpack(&self.temporary)?;
+        self.unpack()?;
         if cancel_token.is_cancelled() {
             return Ok(false);
         }
@@ -84,6 +75,21 @@ impl ModelArchive {
         }
         fs::rename(source, &self.destination)?;
         Ok(true)
+    }
+}
+
+impl ModelArchive {
+    fn unpack(&self) -> io::Result<()> {
+        let archive = File::open(&self.archive)?;
+        let result = Archive::new(GzDecoder::new(archive)).unpack(&self.temporary);
+        // Never resume from a broken archive (issue #858). When only space is
+        // missing it is fine, so a retry does not download it again.
+        if let Err(error) = &result {
+            if error.kind() != io::ErrorKind::StorageFull {
+                let _ = fs::remove_file(&self.archive);
+            }
+        }
+        result
     }
 }
 
@@ -194,6 +200,19 @@ mod tests {
         assert!(!job.archive.exists());
         assert!(!job.temporary.exists());
         assert!(job.destination.exists());
+    }
+
+    #[test]
+    fn an_archive_is_kept_when_the_model_cannot_be_put_in_place() {
+        let root = tempfile::tempdir().unwrap();
+        let mut job = job(root.path());
+        job.destination = root.path().join("missing/model");
+        write_archive(&job.archive, &[("nested/model.onnx", b"weights")]);
+
+        assert!(job.install(&CancellationToken::new()).is_err());
+
+        assert!(job.archive.exists());
+        assert!(!job.temporary.exists());
     }
 
     #[test]
