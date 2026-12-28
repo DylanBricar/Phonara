@@ -1059,23 +1059,20 @@ impl ShortcutAction for TranscribeAction {
                     };
 
                     // Await WAV save and verify
-                    let mut unsaved_recording = None;
-                    let saved_file_name = match wav_handle.await {
+                    let unsaved_recording = match wav_handle.await {
                         Ok(Ok(file_name)) => {
-                            unsaved_recording = Some(UnsavedRecording::new(
-                                recordings_dir_for_verify.join(&file_name),
-                            ));
-                            match crate::audio_toolkit::verify_wav_file(
+                            let verification = crate::audio_toolkit::verify_wav_file(
                                 recordings_dir_for_verify.join(&file_name),
                                 sample_count,
-                            ) {
-                                Ok(()) => Some(file_name),
-                                Err(e) => {
-                                    error!("WAV verification failed: {}", e);
-                                    unsaved_recording = None;
-                                    None
-                                }
+                            );
+                            if let Err(e) = &verification {
+                                error!("WAV verification failed: {}", e);
                             }
+                            Some(UnsavedRecording::new(
+                                &recordings_dir_for_verify,
+                                file_name,
+                                verification.is_ok(),
+                            ))
                         }
                         Ok(Err(e)) => {
                             error!("Failed to save WAV file: {}", e);
@@ -1086,7 +1083,10 @@ impl ShortcutAction for TranscribeAction {
                             None
                         }
                     };
-                    let file_name = history_recording_name(saved_file_name);
+                    let history_name = |has_transcription: bool| match unsaved_recording {
+                        Some(recording) => recording.into_history_name(has_transcription),
+                        None => history_recording_name(None),
+                    };
 
                     if rm.was_cancelled_since(cancel_generation) {
                         debug!("Transcription operation cancelled before output handling");
@@ -1177,13 +1177,10 @@ impl ShortcutAction for TranscribeAction {
                                 return;
                             }
 
-                            if let Some(recording) = unsaved_recording.take() {
-                                recording.keep();
-                            }
                             // Text remains recoverable even when audio cannot be
                             // saved. Missing audio is already handled by history.
                             if let Err(err) = hm.save_entry(
-                                file_name,
+                                history_name(true),
                                 transcription,
                                 post_process_requested,
                                 processed.post_processed_text.clone(),
@@ -1239,13 +1236,14 @@ impl ShortcutAction for TranscribeAction {
                             // Surface the failure to the UI (toast). The full
                             // message is also in phonara.log via the line above.
                             let _ = ah.emit("transcription-error", err.to_string());
-                            if let Some(recording) = unsaved_recording.take() {
-                                recording.keep();
-                            }
                             // Save the failure even if audio is unavailable.
-                            if let Err(save_err) =
-                                hm.save_entry(file_name, String::new(), post_process, None, None)
-                            {
+                            if let Err(save_err) = hm.save_entry(
+                                history_name(false),
+                                String::new(),
+                                post_process,
+                                None,
+                                None,
+                            ) {
                                 error!("Failed to save failed history entry: {}", save_err);
                             }
                             finish_recording_ui(&ah, recording_session);
