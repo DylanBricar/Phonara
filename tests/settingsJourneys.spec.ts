@@ -306,3 +306,19 @@ test("the sidebar works with the arrow keys", async ({ page }) => {
   await page.keyboard.press("ArrowUp");
   await expect(page.getByRole("tab", { name: "About" })).toBeFocused();
 });
+
+test("a button shows where the keyboard focus is", async ({ page }) => {
+  await mockTauri(page);
+  await page.goto("/");
+  const button = page.getByRole("button", { name: "Choose Audio File" });
+  const shadow = () =>
+    button.evaluate((element) => getComputedStyle(element).boxShadow);
+  const atRest = await shadow();
+  await page.getByRole("tab", { name: "General", exact: true }).focus();
+  for (let step = 0; step < 40; step += 1) {
+    await page.keyboard.press("Tab");
+    if (await button.evaluate((el) => el === document.activeElement)) break;
+  }
+  await expect(button).toBeFocused();
+  await expect.poll(shadow).not.toBe(atRest);
+});
