@@ -823,7 +823,18 @@ static OVERLAY_SHOW_GENERATION: AtomicU64 = AtomicU64::new(0);
 /// Hides the recording overlay window with fade-out animation
 pub fn hide_recording_overlay(app_handle: &AppHandle) {
     // Always hide the overlay regardless of settings - if setting was changed while recording,
-    // we still want to hide it properly
+    // we still want to hide it properly.
+    // Shows run on the main thread, so the hide queues behind them: a show requested
+    // before this hide would otherwise land after it and leave the overlay on screen.
+    let handle = app_handle.clone();
+    if let Err(error) =
+        app_handle.run_on_main_thread(move || hide_recording_overlay_on_main(&handle))
+    {
+        log::error!("Failed to hide the recording overlay: {error}");
+    }
+}
+
+fn hide_recording_overlay_on_main(app_handle: &AppHandle) {
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
         // Snapshot before doing anything observable, so any show that lands
         // after this point invalidates the delayed hide below.
