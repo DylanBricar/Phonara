@@ -62,6 +62,8 @@ jobs:
       # PR test artifacts are unsigned and disposable, so reuse the Rust cache.
       # Manual releases keep no-cache: true for clean artifact provenance.
       no-cache: false
+      # This run belongs to main, so a PR build must not write main's caches.
+      save-cache: false
       is-debug-build: ${{ contains(matrix.args, '--debug') }}
       ref: ${{ format('refs/pull/{0}/merge', inputs.pr_number) }}
 

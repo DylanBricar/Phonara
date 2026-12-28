@@ -7,7 +7,7 @@ on:
         description: "Create a GitHub release with the built artifacts"
         required: false
         type: boolean
-        default: true
+        default: false
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -39,8 +39,9 @@ jobs:
 
   release:
     name: Publish Windows release
-    if: inputs.create-release
+    if: inputs.create-release && github.ref == 'refs/heads/main'
     needs: build-windows-x64
+    environment: release
     runs-on: ubuntu-latest
     permissions:
       # Required to create the explicitly requested Windows-only release.
@@ -91,4 +92,6 @@ jobs:
           gh release create "v${APP_VERSION}-windows" "${artifacts[@]}" \
             --title "v${APP_VERSION} (Windows)" \
             --notes "$notes" \
+            --target "$GITHUB_SHA" \
+            --draft \
             --latest=false

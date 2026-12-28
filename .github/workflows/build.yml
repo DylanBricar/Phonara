@@ -59,6 +59,11 @@ on:
         required: false
         type: boolean
         default: false
+      # False lets untrusted code read the Rust cache without replacing it.
+      save-cache:
+        required: false
+        type: boolean
+        default: true
       build-environment:
         required: false
         type: string
@@ -97,6 +102,7 @@ env:
   ORT_VERSION: "1.24.2"
   ORT_MACOS_X64_SHA256: "590cee05699047b85e4a8115b4cec792073c2972ce78de383356a552a296a9c4"
   ORT_LINUX_X64_SHA256: "7e8062d5cda514fe3e31d805f9aabd50bed42d331994f66753d2dd697294b976"
+  ORT_WINDOWS_X64_SHA256: "8e3e9c826375352e29cb2614fe44f3d7a4b0ff7b8028ad7a456af9d949a7e8b0"
   APPIMAGETOOL_X86_64_SHA256: "b90f4a8b18967545fda78a445b27680a1642f1ef9488ced28b65398f2be7add2"
   APPIMAGETOOL_AARCH64_SHA256: "a48972e5ae91c944c5a7c80214e7e0a42dd6aa3ae979d8756203512a74ff574d"
   RUSTUP_VERSION: "1.29.0"
@@ -154,6 +160,8 @@ jobs:
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          no-cache: ${{ inputs.no-cache || !inputs.save-cache }}
 
       - name: install Rust stable
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
@@ -171,6 +179,7 @@ jobs:
         with:
           workspaces: "./src-tauri -> target"
           key: ${{ inputs.platform }}-${{ inputs.target }}
+          save-if: ${{ inputs.save-cache }}
 
       - name: install dependencies (ubuntu 24.04 x64)
         if: contains(inputs.platform, 'ubuntu-24.04') && !contains(inputs.platform, 'arm')
@@ -415,6 +424,8 @@ jobs:
           jq --arg v "$VERSION" '.version = $v' package.json > tmp.json && mv tmp.json package.json
           # Cargo.toml - use perl for cross-platform in-place editing
           perl -i -pe "s/^version = \"[^\"]*\"/version = \"$VERSION\"/" src-tauri/Cargo.toml
+          # Keep the lockfile in step so the build can run with --locked.
+          perl -0777 -i -pe "s/(name = \"phonara\"\r?\nversion = \")[^\"]*/\${1}$VERSION/" src-tauri/Cargo.lock
           echo "Patched to $VERSION"
           grep '"version"' src-tauri/tauri.conf.json package.json
           grep '^version' src-tauri/Cargo.toml | head -1
@@ -605,7 +616,12 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $url = "https://github.com/microsoft/onnxruntime/releases/download/v$env:ORT_VERSION/onnxruntime-win-x64-$env:ORT_VERSION.zip"
-          Invoke-WebRequest -Uri $url -OutFile ort.zip
+          curl.exe --proto '=https' --fail --location --retry 5 --retry-all-errors --output ort.zip $url
+          if ($LASTEXITCODE -ne 0) { throw "ONNX Runtime download failed: $url" }
+          $actual = (Get-FileHash -Path ort.zip -Algorithm SHA256).Hash
+          if ($actual -ne $env:ORT_WINDOWS_X64_SHA256) {
+            throw "ONNX Runtime checksum mismatch: $actual"
+          }
           Expand-Archive -Path ort.zip -DestinationPath ort-dist -Force
           $ortLib = (Resolve-Path "ort-dist/onnxruntime-win-x64-$env:ORT_VERSION/lib").Path
           Add-Content -Path $env:GITHUB_ENV -Value "ORT_LIB_LOCATION=$ortLib"
@@ -623,7 +639,7 @@ jobs:
           bun run build
           (
             cd src-tauri
-            if [ "$PROFILE" = "release" ]; then cargo build --release; else cargo build; fi
+            if [ "$PROFILE" = "release" ]; then cargo build --release --locked; else cargo build --locked; fi
           )
           LIBDIR="$(find "src-tauri/target/$PROFILE/build" \
             -type f -name transcribe-link.json -path '*transcribe-cpp-sys*/out/lib/*' \
@@ -680,7 +696,7 @@ jobs:
             "https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/${RUSTUP_HOST}/rustup-init"
           printf '%s  %s\n' "$RUSTUP_SHA256" "$RUSTUP_INIT" | shasum -a 256 --check
           chmod +x "$RUSTUP_INIT"
-          "$RUSTUP_INIT" -y --default-toolchain stable --profile minimal --no-modify-path
+          "$RUSTUP_INIT" -y --default-toolchain 1.99.1 --profile minimal --no-modify-path
           rm -f "$RUSTUP_INIT"
 
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
@@ -892,6 +908,28 @@ jobs:
             "$BUILD_PLATFORM" \
             "$BUILD_TARGET" \
             "$DYNAMIC_TRANSCRIBE"
+
+      # tauri-action signed and uploaded the AppImage before it was repackaged
+      # above. Replace both files so users get the audited one.
+      - name: Publish the repackaged AppImage
+        if: inputs.release-id != '' && contains(inputs.platform, 'ubuntu') && contains(inputs.build-args, 'appimage')
+        shell: bash
+        env:
+          BUILD_PROFILE: ${{ steps.build-profile.outputs.profile }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: v${{ inputs.version }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          APPIMAGE_PATH="$(find "src-tauri/target/${BUILD_PROFILE}/bundle/appimage" -name '*.AppImage' -print -quit)"
+          if [ -z "$APPIMAGE_PATH" ]; then
+            echo "No repackaged AppImage found" >&2
+            exit 1
+          fi
+          rm -f "$APPIMAGE_PATH.sig"
+          bun run tauri signer sign "$PWD/$APPIMAGE_PATH"
+          gh release upload "$RELEASE_TAG" "$APPIMAGE_PATH" "$APPIMAGE_PATH.sig" --clobber
 
       - name: Upload artifacts (Linux)
         if: inputs.upload-artifacts && contains(inputs.platform, 'ubuntu')
