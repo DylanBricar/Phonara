@@ -3,15 +3,10 @@
 ## Local setup
 
 Prerequisites: Rust (latest stable), Bun, CMake; platform toolchains in
-[BUILD.md](../../BUILD.md). The VAD model is required for development:
+[BUILD.md](../../BUILD.md). The VAD model is
+versioned in `src-tauri/resources/models/`.
 
-```bash
-mkdir -p src-tauri/resources/models
-curl -o src-tauri/resources/models/silero_vad_v4.onnx https://blob.handy.computer/silero_vad_v4.onnx
-```
-
-`scripts/build.sh` and `scripts/dev.sh` wrap dependency checks, the model
-download and the build.
+`scripts/build.sh` and `scripts/dev.sh` wrap dependency checks and the build.
 
 ## Windows build requirements
 

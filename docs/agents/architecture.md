@@ -89,7 +89,8 @@ Debug UI: `Cmd+Shift+D` (macOS) or `Ctrl+Shift+D` (Windows/Linux).
 
 - macOS: Metal acceleration; accessibility permission required for shortcuts.
 - Windows x86_64: Vulkan with dynamic CPU backends; Windows ARM: static
-  CPU-only transcribe-cpp; installers are code-signed NSIS.
+  CPU-only transcribe-cpp; NSIS installers are
+  code-signed only when the Azure signing secrets are configured.
 - Linux: OpenBLAS + Vulkan, limited Wayland support; overlay disabled by default and uses
   GTK layer shell (disable with `PHONARA_NO_GTK_LAYER_SHELL=1`, legacy
   `HANDY_NO_GTK_LAYER_SHELL`).
