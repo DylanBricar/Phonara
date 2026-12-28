@@ -5,15 +5,11 @@
   "windows": ["main"],
   "permissions": [
     "core:default",
-    "opener:default",
-    "store:default",
+    "opener:allow-open-url",
+    "opener:allow-default-urls",
     "updater:default",
-    "process:default",
+    "process:allow-restart",
     "dialog:default",
-    "global-shortcut:allow-is-registered",
-    "global-shortcut:allow-register",
-    "global-shortcut:allow-unregister",
-    "global-shortcut:allow-unregister-all",
     "macos-permissions:default",
     "fs:read-files",
     "fs:allow-resource-read-recursive"
