@@ -920,8 +920,29 @@ impl TranscriptionManager {
         expected_model_id: &str,
         expected_generation: u64,
     ) {
-        let current_model = self.current_model_id.lock().unwrap();
+        let mut current_model = self.current_model_id.lock().unwrap();
         let current_generation = self.engine_generation.load(Ordering::Acquire);
+        if matches!(engine, LoadedEngine::TranscribeCpp(_))
+            && engine_supervisor::supervisor().loaded().is_none()
+            && current_generation == expected_generation
+        {
+            // The worker could not bring the model back. Keeping this handle
+            // would report a loaded model that fails every later dictation.
+            warn!("Transcription worker lost its model; reloading on next use");
+            *current_model = None;
+            self.engine_generation.fetch_add(1, Ordering::AcqRel);
+            drop(current_model);
+            let _ = self.app_handle.emit(
+                "model-state-changed",
+                ModelStateEvent {
+                    event_type: "unloaded".to_string(),
+                    model_id: None,
+                    model_name: None,
+                    error: None,
+                },
+            );
+            return;
+        }
         if should_return_engine(
             current_model.as_deref(),
             current_generation,
@@ -1375,14 +1396,6 @@ impl TranscriptionManager {
     pub fn get_current_model(&self) -> Option<String> {
         let current_model = self.current_model_id.lock().unwrap();
         current_model.clone()
-    }
-
-    #[allow(dead_code)]
-    pub fn get_current_model_name(&self) -> Option<String> {
-        let model_id = self.get_current_model()?;
-        self.model_manager
-            .get_model_info(&model_id)
-            .map(|info| info.name)
     }
 
     pub fn transcribe(&self, audio: Vec<f32>) -> Result<String> {
@@ -2193,7 +2206,9 @@ pub fn init_transcribe_backend() {
 /// value to pass to `--device-index`. Backends must be initialized first
 /// (see [`init_transcribe_backend`]).
 pub fn describe_compute_devices() -> Vec<String> {
-    transcribe_compute_devices()
+    engine_supervisor::supervisor()
+        .devices()
+        .unwrap_or_default()
         .into_iter()
         .map(|d| {
             let idx = d
@@ -2280,11 +2295,6 @@ fn effective_transcribe_accelerator(
     }
 }
 
-fn transcribe_compute_devices() -> Vec<DeviceInfo> {
-    engine_supervisor::supervisor()
-        .devices()
-        .unwrap_or_default()
-}
 fn available_transcribe_accelerators(gpu_disabled: bool) -> Vec<String> {
     if gpu_disabled {
         vec!["cpu".to_string()]
@@ -2293,23 +2303,33 @@ fn available_transcribe_accelerators(gpu_disabled: bool) -> Vec<String> {
     }
 }
 
-fn cached_gpu_devices() -> &'static [GpuDeviceOption] {
+fn cached_gpu_devices() -> Vec<GpuDeviceOption> {
     // GPU compute devices transcribe-cpp registered at startup. `id` is the
     // device's registry index (`Device::index`, not a re-counted position) so it
     // feeds straight back as `ModelOptions::gpu_device` (see `resolve_gpu_device`).
     // `total_vram_mb` is the backend-reported capacity, 0 when unreported (some
     // Metal/Vulkan drivers).
-    GPU_DEVICES.get_or_init(|| {
-        transcribe_compute_devices()
-            .into_iter()
-            .filter(DeviceInfo::is_gpu)
-            .map(|d| GpuDeviceOption {
-                id: d.key.clone(),
-                name: d.label().to_string(),
-                total_vram_mb: (d.memory_total / (1024 * 1024)) as usize,
-            })
-            .collect()
-    })
+    if let Some(devices) = GPU_DEVICES.get() {
+        return devices.clone();
+    }
+    // A failed probe is not "no GPU": leave the cache empty and ask again later.
+    let Some(devices) = engine_supervisor::supervisor().devices() else {
+        warn!("Could not list transcription devices");
+        return Vec::new();
+    };
+    GPU_DEVICES
+        .get_or_init(|| {
+            devices
+                .into_iter()
+                .filter(DeviceInfo::is_gpu)
+                .map(|d| GpuDeviceOption {
+                    id: d.key.clone(),
+                    name: d.label().to_string(),
+                    total_vram_mb: (d.memory_total / (1024 * 1024)) as usize,
+                })
+                .collect()
+        })
+        .clone()
 }
 
 #[derive(Serialize, Clone, Debug, Type)]
@@ -2333,7 +2353,7 @@ pub fn get_available_accelerators() -> AvailableAccelerators {
     AvailableAccelerators {
         transcribe: transcribe_options,
         ort: ort_options,
-        gpu_devices: cached_gpu_devices().to_vec(),
+        gpu_devices: cached_gpu_devices(),
     }
 }
 
