@@ -55,7 +55,11 @@ impl ClipboardSnapshot {
 
         let clipboard = app.clipboard();
         if let Some(text) = &self.text {
-            let _ = clipboard.write_text(text);
+            // Same tool as the paste: on Wayland the plugin may not replace what
+            // wl-copy wrote.
+            if let Err(error) = crate::clipboard::write_text_to_clipboard(app, text) {
+                log::warn!("Failed to restore the previous clipboard text: {error}");
+            }
         } else if let Some(image) = &self.image {
             info!("Restoring image to clipboard");
             let _ = clipboard.write_image(image);
