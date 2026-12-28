@@ -4,8 +4,6 @@ use log::debug;
 use log::warn;
 use tauri::{AppHandle, Manager};
 
-#[cfg(target_os = "macos")]
-use signal_hook::consts::SIGUSR1;
 #[cfg(unix)]
 use signal_hook::consts::SIGUSR2;
 #[cfg(unix)]
