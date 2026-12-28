@@ -109,7 +109,7 @@ export const TranscriptionPrompt: React.FC<TranscriptionPromptProps> =
               id={presetId}
               value={selectedPreset}
               onChange={handlePresetChange}
-              className="h-7 flex-1 rounded-md border border-mid-gray/40 bg-background px-2 text-xs text-text focus:outline-none focus:ring-1 focus:ring-logo-primary"
+              className="h-7 min-w-0 flex-1 rounded-md border border-mid-gray/40 bg-background px-2 text-xs text-text focus:outline-none focus:ring-1 focus:ring-logo-primary"
             >
               <option value="none">
                 {t("settings.advanced.transcriptionPrompt.presetNone")}
