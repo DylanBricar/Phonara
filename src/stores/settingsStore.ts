@@ -35,6 +35,14 @@ const DEFAULT_AUDIO_DEVICE: AudioDevice = {
 // "model-state-changed" listener. Holding the in-flight promise makes it run once.
 let initInFlight: Promise<void> | null = null;
 
+const runningSaves = new Map<string, Promise<void>>();
+const waitingValues = new Map<string, unknown>();
+
+const reportSettingError = (key: string, message: string, error: unknown) => {
+  console.error(message, error);
+  useSettingsStore.setState({ settingError: { key } });
+};
+
 export const useSettingsStore = create<SettingsStore>()(
   subscribeWithSelector((set, get) => ({
     settings: null,
@@ -48,6 +56,7 @@ export const useSettingsStore = create<SettingsStore>()(
     initialized: false,
     _unlisten: null,
     updateChecksLocked: null,
+    settingError: null,
 
     setSettings: (settings) => {
       const state = get();
@@ -191,17 +200,46 @@ export const useSettingsStore = create<SettingsStore>()(
       key: K,
       value: Settings[K],
     ) => {
-      const { settings, setUpdating, isUpdatingKey } = get();
-      await updateSettingOptimistically({
-        settings,
-        key,
-        value,
-        updateSettings: (updater) =>
-          set((state) => ({ settings: updater(state.settings) })),
-        setUpdating,
-        isUpdating: isUpdatingKey,
-        persist: async (nextValue) => settingUpdaters[key]?.(nextValue),
-      });
+      const updateKey = String(key);
+      const running = runningSaves.get(updateKey);
+      if (running) {
+        // Show the newest value now and save it after the current one.
+        waitingValues.set(updateKey, value);
+        set((state) => ({
+          settings: state.settings ? { ...state.settings, [key]: value } : null,
+        }));
+        return running;
+      }
+
+      const saveUntilLatest = async () => {
+        let confirmedValue = get().settings?.[key];
+        let nextValue = value;
+        for (;;) {
+          const { settings, setUpdating, isUpdatingKey } = get();
+          const saved = await updateSettingOptimistically({
+            settings,
+            key,
+            value: nextValue,
+            confirmedValue,
+            updateSettings: (updater) =>
+              set((state) => ({ settings: updater(state.settings) })),
+            setUpdating,
+            isUpdating: isUpdatingKey,
+            persist: async (latest) => settingUpdaters[key]?.(latest),
+            reportError: (message, error) =>
+              reportSettingError(updateKey, message, error),
+          });
+          if (saved) confirmedValue = nextValue;
+          if (!waitingValues.has(updateKey)) return;
+          nextValue = waitingValues.get(updateKey) as Settings[K];
+          waitingValues.delete(updateKey);
+        }
+      };
+      const save = saveUntilLatest().finally(() =>
+        runningSaves.delete(updateKey),
+      );
+      runningSaves.set(updateKey, save);
+      return save;
     },
 
     updateTranscribeAcceleration: async (accelerator, gpuDevice) => {
@@ -219,6 +257,8 @@ export const useSettingsStore = create<SettingsStore>()(
             nextAccelerator,
             nextGpuDevice,
           ),
+        reportError: (message, error) =>
+          reportSettingError("transcribe_accelerator", message, error),
       });
     },
 
@@ -295,10 +335,12 @@ export const useSettingsStore = create<SettingsStore>()(
       setUpdating(updateKey, true);
 
       try {
-        await commands.resetBinding(id);
+        const result = await commands.resetBinding(id);
+        if (result.status === "error") throw new Error(result.error);
+        if (!result.data.success) {
+          throw new Error(result.data.error || "Failed to reset binding");
+        }
         await refreshSettings();
-      } catch (error) {
-        console.error(`Failed to reset binding "${id}":`, error);
       } finally {
         setUpdating(updateKey, false);
       }
@@ -344,7 +386,11 @@ export const useSettingsStore = create<SettingsStore>()(
         if (previousOptions !== undefined) {
           setPostProcessModelOptions(providerId, previousOptions);
         }
-        console.error("Failed to switch post-process provider:", error);
+        reportSettingError(
+          updateKey,
+          "Failed to switch post-process provider:",
+          error,
+        );
       } finally {
         setUpdating(updateKey, false);
       }
@@ -374,7 +420,11 @@ export const useSettingsStore = create<SettingsStore>()(
               : await commands.changePostProcessModelSetting(providerId, value);
         if (result.status === "error") throw new Error(result.error);
       } catch (error) {
-        console.error(`Failed to update post-process ${settingType}:`, error);
+        reportSettingError(
+          updateKey,
+          `Failed to update post-process ${settingType}:`,
+          error,
+        );
       } finally {
         // Re-sync the UI to backend truth even on failure, otherwise the
         // component keeps showing the user-typed (unpersisted) value.
@@ -397,15 +447,19 @@ export const useSettingsStore = create<SettingsStore>()(
           providerId,
           baseUrl,
         );
-        if (urlResult.status === "error") return;
+        if (urlResult.status === "error") throw new Error(urlResult.error);
 
         const modelResult = await commands.changePostProcessModelSetting(
           providerId,
           "",
         );
-        if (modelResult.status === "error") return;
+        if (modelResult.status === "error") throw new Error(modelResult.error);
       } catch (error) {
-        console.error("Failed to update post-process base URL:", error);
+        reportSettingError(
+          updateKey,
+          "Failed to update post-process base URL:",
+          error,
+        );
       } finally {
         // The URL can be saved even if clearing the selected model fails.
         // Synchronize the effective connection before releasing queued reads.
@@ -458,9 +512,11 @@ export const useSettingsStore = create<SettingsStore>()(
           }));
           return result.data;
         }
-        return [];
-      } catch {
-        return [];
+        throw new Error(result.error);
+      } catch (error) {
+        // A list asked for a former connection is no longer of interest.
+        if (!isCurrent()) return [];
+        throw error;
       } finally {
         if (modelListRequests.finish(providerId, request)) {
           setUpdating(updateKey, false);

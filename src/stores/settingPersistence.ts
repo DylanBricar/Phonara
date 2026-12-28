@@ -6,6 +6,8 @@ interface OptimisticSettingUpdate<T extends object, K extends keyof T> {
   setUpdating: (key: string, updating: boolean) => void;
   isUpdating: (key: string) => boolean;
   persist: (value: T[K]) => Promise<unknown>;
+  /** Last saved value, when `settings` already shows a newer one. */
+  confirmedValue?: T[K];
   reportError?: (message: string, error: unknown) => void;
 }
 
@@ -21,11 +23,11 @@ export async function updateSettingOptimistically<
   setUpdating,
   isUpdating,
   persist,
+  confirmedValue = settings?.[key],
   reportError = console.error,
 }: OptimisticSettingUpdate<T, K>): Promise<boolean> {
   const updateKey = String(key);
   if (!settings || isUpdating(updateKey)) return false;
-  const originalValue = settings[key];
   setUpdating(updateKey, true);
   try {
     updateSettings((current) =>
@@ -45,7 +47,7 @@ export async function updateSettingOptimistically<
     return true;
   } catch (error) {
     updateSettings((current) =>
-      current ? { ...current, [key]: originalValue } : null,
+      current ? { ...current, [key]: confirmedValue as T[K] } : null,
     );
     reportError(`Failed to update setting "${updateKey}":`, error);
     return false;

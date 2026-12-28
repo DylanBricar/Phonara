@@ -435,7 +435,7 @@ describe("post-process model discovery through the real settings store", () => {
     store().setPostProcessModelOptions("custom", ["cached"]);
     const failing = f.fetch();
     f.requests[0].response.reject("synthetic failure");
-    expect(await failing).toEqual([]);
+    await expect(failing).rejects.toThrow("synthetic failure");
     expect(models()).toEqual(["cached"]);
     expect(fetching()).toBe(false);
     const retry = f.fetch();

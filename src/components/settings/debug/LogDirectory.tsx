@@ -45,7 +45,9 @@ export const LogDirectory: React.FC<LogDirectoryProps> = ({
     if (!logDir) return;
     try {
       await commands.openLogDir();
-    } catch {}
+    } catch (error) {
+      console.error("Failed to open the log folder:", error);
+    }
   };
 
   return (

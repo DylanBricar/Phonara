@@ -62,7 +62,9 @@ export const ModelUnloadTimeoutSetting: React.FC<ModelUnloadTimeoutProps> = ({
     try {
       await commands.setModelUnloadTimeout(newTimeout);
       updateSetting("model_unload_timeout", newTimeout);
-    } catch {}
+    } catch (error) {
+      console.error("Failed to save the unload delay:", error);
+    }
   };
 
   const currentValue = getSetting("model_unload_timeout") ?? "never";

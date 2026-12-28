@@ -56,8 +56,9 @@ function App() {
   const refreshOutputDevices = useSettingsStore(
     (state) => state.refreshOutputDevices,
   );
+  const settingError = useSettingsStore((state) => state.settingError);
   const hasCompletedPostOnboardingInit = useRef(false);
-  const settingsScrollRef = useRef<HTMLDivElement>(null);
+  const settingsScrollRef = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
     settingsScrollRef.current?.scrollTo({ top: 0 });
@@ -142,6 +143,10 @@ function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (settingError) toast.error(t("errors.settingSaveFailed"));
+  }, [settingError, t]);
+
   // Listen for recording errors from the backend and show a toast
   useEffect(() => {
     const unlisten = listen<RecordingErrorEvent>("recording-error", (event) => {
@@ -170,7 +175,7 @@ function App() {
         });
       } else {
         toast.error(
-          t("errors.recordingFailed", { error: detail ?? "Unknown error" }),
+          t("errors.recordingFailed", { error: detail ?? t("errors.unknown") }),
         );
       }
     });
@@ -304,14 +309,15 @@ function App() {
 
   const toaster = (
     <Toaster
-      theme="system"
+      theme={settings?.theme_mode ?? "system"}
+      dir={direction}
       toastOptions={{
         unstyled: true,
         classNames: {
           toast:
             "bg-background border border-mid-gray/20 rounded-lg shadow-lg px-4 py-3 flex items-center gap-3 text-sm",
           title: "font-medium",
-          description: "text-mid-gray",
+          description: "text-text/60",
           actionButton:
             "px-2 py-1 text-xs font-medium rounded-lg border bg-mid-gray/10 border-mid-gray/20 hover:bg-background-ui/30 hover:border-logo-primary cursor-pointer whitespace-nowrap",
         },
@@ -347,13 +353,16 @@ function App() {
           />
           {/* Scrollable content area */}
           <div className="flex-1 flex flex-col overflow-hidden">
-            <div ref={settingsScrollRef} className="flex-1 overflow-y-auto">
+            <main ref={settingsScrollRef} className="flex-1 overflow-y-auto">
+              <h1 className="sr-only">
+                {t(SECTIONS_CONFIG[currentSection].labelKey)}
+              </h1>
               <div className="flex flex-col items-center p-4 gap-4">
                 <AccessibilityPermissions />
                 <SecureInputWarning />
                 {renderSettingsContent(currentSection)}
               </div>
-            </div>
+            </main>
           </div>
         </div>
         {/* Fixed footer at bottom */}
