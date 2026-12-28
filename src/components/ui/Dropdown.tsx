@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown } from "lucide-react";
+import { useKeepFocus } from "@/hooks/useKeepFocus";
 import { moveOptionFocus } from "@/lib/utils/listbox";
 import { useSettingLabelId } from "./settingLabel";
 
@@ -42,6 +43,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
   const dropdownRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  useKeepFocus(triggerRef, disabled);
   const valueId = useId();
   const listId = useId();
 

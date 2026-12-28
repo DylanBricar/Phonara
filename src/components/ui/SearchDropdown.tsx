@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown } from "lucide-react";
+import { useKeepFocus } from "@/hooks/useKeepFocus";
 import { isComposingKeyEvent } from "@/lib/utils/keyboard";
 import { moveOptionFocus } from "@/lib/utils/listbox";
 import type { DropdownOption } from "./Dropdown";
@@ -42,6 +43,7 @@ export const SearchDropdown: React.FC<SearchDropdownProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  useKeepFocus(triggerRef, disabled);
   const valueId = useId();
   const listId = useId();
 
@@ -84,6 +86,8 @@ export const SearchDropdown: React.FC<SearchDropdownProps> = ({
     } else if (event.key === "Enter" && event.target === searchRef.current) {
       event.preventDefault();
       if (matches.length > 0) select(matches[0].value);
+    } else if (event.key === "Tab") {
+      setIsOpen(false);
     } else {
       moveOptionFocus(event);
     }

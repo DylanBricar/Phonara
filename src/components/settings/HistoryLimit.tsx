@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ask } from "@tauri-apps/plugin-dialog";
+import { useSettingsStore } from "../../stores/settingsStore";
 import { useSettings } from "../../hooks/useSettings";
 import { Input } from "../ui/Input";
 import { SettingContainer } from "../ui/SettingContainer";
@@ -42,7 +43,9 @@ export const HistoryLimit: React.FC<HistoryLimitProps> = ({
         kind: "warning",
       }));
     if (confirmed) await updateSetting("history_limit", limit);
-    setDraft(String(confirmed ? limit : historyLimit));
+    // The store holds the previous limit again when the save was refused.
+    const saved = useSettingsStore.getState().settings?.history_limit;
+    setDraft(String(saved ?? historyLimit));
   };
 
   return (
