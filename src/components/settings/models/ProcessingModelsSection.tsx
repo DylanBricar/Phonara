@@ -1,6 +1,7 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshCcw, X } from "lucide-react";
+import { toast } from "sonner";
 import { useSettings } from "@/hooks/useSettings";
 import { commands } from "@/bindings";
 import { Input } from "@/components/ui/Input";
@@ -17,6 +18,7 @@ export const ProcessingModelsSection: React.FC = () => {
     updatePostProcessApiKey,
     postProcessModelOptions,
   } = useSettings();
+  const labelId = useId();
   const [isAdding, setIsAdding] = useState(false);
   const [selectedProviderId, setSelectedProviderId] = useState("");
   const [apiKey, setApiKey] = useState("");
@@ -52,51 +54,62 @@ export const ProcessingModelsSection: React.FC = () => {
     [settings],
   );
 
-  const handleFetchModels = useCallback(async () => {
-    if (!selectedProviderId) return;
-    if (apiKey.trim()) {
-      await updatePostProcessApiKey(selectedProviderId, apiKey.trim());
+  const showError = (key: string, error: unknown) => {
+    console.error("Processing models:", error);
+    toast.error(t(key), {
+      description: error instanceof Error ? error.message : String(error),
+    });
+  };
+
+  const saveApiKey = async () => {
+    const savedKey = settings?.post_process_api_keys?.[selectedProviderId];
+    const key = apiKey.trim();
+    if (key && key !== savedKey) {
+      await updatePostProcessApiKey(selectedProviderId, key);
     }
+  };
+
+  const handleFetchModels = async () => {
+    if (!selectedProviderId) return;
     setIsFetching(true);
     try {
+      await saveApiKey();
       await fetchPostProcessModels(selectedProviderId);
+    } catch (error) {
+      showError("settings.models.processingModels.fetchError", error);
     } finally {
       setIsFetching(false);
     }
-  }, [
-    selectedProviderId,
-    apiKey,
-    fetchPostProcessModels,
-    updatePostProcessApiKey,
-  ]);
+  };
 
-  const handleSave = useCallback(async () => {
-    if (!selectedProviderId || !selectedModel) return;
-    const provider = providers.find((p) => p.id === selectedProviderId);
-    const label = `${provider?.label || selectedProviderId} / ${selectedModel}`;
+  const handleSave = async () => {
+    const model = selectedModel.trim();
+    if (!selectedProviderId || !model) return;
+    const label = `${selectedProvider?.label || selectedProviderId} / ${model}`;
     try {
-      await commands.addSavedProcessingModel(
+      await saveApiKey();
+      const result = await commands.addSavedProcessingModel(
         selectedProviderId,
-        selectedModel,
+        model,
         label,
       );
+      if (result.status === "error") throw new Error(result.error);
       await refreshSettings();
       setIsAdding(false);
-      setSelectedProviderId("");
-      setSelectedModel("");
-      setApiKey("");
-    } catch {}
-  }, [selectedProviderId, selectedModel, providers, refreshSettings]);
+    } catch (error) {
+      showError("settings.models.processingModels.saveError", error);
+    }
+  };
 
-  const handleDelete = useCallback(
-    async (id: string) => {
-      try {
-        await commands.deleteSavedProcessingModel(id);
-        await refreshSettings();
-      } catch {}
-    },
-    [refreshSettings],
-  );
+  const handleDelete = async (id: string) => {
+    try {
+      const result = await commands.deleteSavedProcessingModel(id);
+      if (result.status === "error") throw new Error(result.error);
+      await refreshSettings();
+    } catch (error) {
+      showError("settings.models.processingModels.saveError", error);
+    }
+  };
 
   const handleStartAdd = useCallback(() => {
     setIsAdding(true);
@@ -120,8 +133,12 @@ export const ProcessingModelsSection: React.FC = () => {
             >
               <span className="text-sm text-text">{model.label}</span>
               <button
+                type="button"
+                aria-label={t("modelSelector.deleteModel", {
+                  modelName: model.label,
+                })}
                 onClick={() => handleDelete(model.id)}
-                className="p-1 text-mid-gray/40 hover:text-red-400 transition-colors"
+                className="p-1 text-text/60 hover:text-error transition-colors"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -132,7 +149,7 @@ export const ProcessingModelsSection: React.FC = () => {
 
       {savedModels.length === 0 && !isAdding && (
         <div className="p-3 bg-mid-gray/5 rounded-md border border-mid-gray/10">
-          <p className="text-sm text-mid-gray">
+          <p className="text-sm text-text/60">
             {t("settings.models.processingModels.noModels")}
           </p>
         </div>
@@ -141,10 +158,11 @@ export const ProcessingModelsSection: React.FC = () => {
       {isAdding && (
         <div className="space-y-3 p-3 rounded-lg border border-mid-gray/20 bg-mid-gray/5">
           <div className="space-y-1">
-            <label className="text-sm font-semibold">
+            <p id={`${labelId}-provider`} className="text-sm font-semibold">
               {t("settings.models.processingModels.provider")}
-            </label>
+            </p>
             <Dropdown
+              labelId={`${labelId}-provider`}
               selectedValue={selectedProviderId || null}
               options={providerOptions}
               onSelect={handleProviderChange}
@@ -156,11 +174,12 @@ export const ProcessingModelsSection: React.FC = () => {
             <>
               {providerRequiresApiKey && (
                 <div className="space-y-1">
-                  <label className="text-sm font-semibold">
+                  <p id={`${labelId}-apiKey`} className="text-sm font-semibold">
                     {t("settings.models.processingModels.apiKey")}
-                  </label>
+                  </p>
                   <Input
                     type="password"
+                    aria-labelledby={`${labelId}-apiKey`}
                     value={apiKey}
                     onChange={(e) => setApiKey(e.target.value)}
                     placeholder={t(
@@ -172,12 +191,13 @@ export const ProcessingModelsSection: React.FC = () => {
               )}
 
               <div className="space-y-1">
-                <label className="text-sm font-semibold">
+                <p id={`${labelId}-model`} className="text-sm font-semibold">
                   {t("settings.models.processingModels.model")}
-                </label>
+                </p>
                 <div className="flex items-center gap-2">
                   {modelOptions.length > 0 ? (
                     <Dropdown
+                      labelId={`${labelId}-model`}
                       selectedValue={selectedModel || null}
                       options={modelOptions}
                       onSelect={setSelectedModel}
@@ -189,6 +209,7 @@ export const ProcessingModelsSection: React.FC = () => {
                   ) : (
                     <Input
                       type="text"
+                      aria-labelledby={`${labelId}-model`}
                       value={selectedModel}
                       onChange={(e) => setSelectedModel(e.target.value)}
                       placeholder={t(
@@ -205,6 +226,9 @@ export const ProcessingModelsSection: React.FC = () => {
                         isFetching || (providerRequiresApiKey && !apiKey.trim())
                       }
                       className="flex items-center justify-center h-8 w-8 rounded-md bg-mid-gray/10 hover:bg-mid-gray/20 transition-colors disabled:opacity-40"
+                      aria-label={t(
+                        "settings.models.processingModels.fetchModels",
+                      )}
                       title={t("settings.models.processingModels.fetchModels")}
                     >
                       <RefreshCcw

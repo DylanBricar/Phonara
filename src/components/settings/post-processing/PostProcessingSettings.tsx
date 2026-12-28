@@ -11,20 +11,16 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { commands, type CliProviderStatus } from "@/bindings";
 import { toast } from "sonner";
 import { useSettings } from "@/hooks/useSettings";
-import {
-  Dropdown,
-  SettingContainer,
-  SettingsGroup,
-  Textarea,
-} from "@/components/ui";
+import { Dropdown, SettingContainer, SettingsGroup } from "@/components/ui";
 import { Input } from "../../ui/Input";
 import { Button } from "../../ui/Button";
+import { ShortcutInput } from "../ShortcutInput";
+import { PromptSettings } from "./PromptSettings";
 
 export const PostProcessingSettings: React.FC = () => {
   const { t } = useTranslation();
   const {
     settings,
-    refreshSettings,
     postProcessModelOptions,
     setPostProcessProvider,
     updatePostProcessBaseUrl,
@@ -37,23 +33,20 @@ export const PostProcessingSettings: React.FC = () => {
   const selectedProviderId = settings?.post_process_provider_id ?? "";
   const selectedProvider =
     providers.find((provider) => provider.id === selectedProviderId) ?? null;
-  const selectedPromptId = settings?.post_process_selected_prompt_id ?? null;
-  const prompts = settings?.post_process_prompts ?? [];
 
   const [apiKeyInput, setApiKeyInput] = useState("");
   const [baseUrlInput, setBaseUrlInput] = useState("");
   const [modelInput, setModelInput] = useState("");
   const [isFetchingModels, setIsFetchingModels] = useState(false);
   const [cliStatus, setCliStatus] = useState<CliProviderStatus | null>(null);
+  const [isAppleAvailable, setIsAppleAvailable] = useState<boolean | null>(
+    null,
+  );
   const [isCheckingCli, setIsCheckingCli] = useState(false);
   const [isChangingCliAuth, setIsChangingCliAuth] = useState(false);
   const cliStatusRequestRef = useRef(0);
   const selectedProviderIdRef = useRef(selectedProviderId);
   selectedProviderIdRef.current = selectedProviderId;
-  const [editingPromptId, setEditingPromptId] = useState<string | null>(null);
-  const [promptName, setPromptName] = useState("");
-  const [promptText, setPromptText] = useState("");
-
   const currentApiKey =
     settings?.post_process_api_keys?.[selectedProviderId] ?? "";
   const currentModel =
@@ -67,16 +60,6 @@ export const PostProcessingSettings: React.FC = () => {
         label: provider.label,
       })),
     [providers],
-  );
-  const promptOptions = useMemo(
-    () => [
-      ...prompts.map((prompt) => ({ value: prompt.id, label: prompt.name })),
-      {
-        value: "__new__",
-        label: t("settings.postProcessing.prompts.createNew"),
-      },
-    ],
-    [prompts, t],
   );
   const modelOptions = useMemo(
     () => availableModels.map((model) => ({ value: model, label: model })),
@@ -116,6 +99,7 @@ export const PostProcessingSettings: React.FC = () => {
     }
   }, [selectedProviderId, t]);
 
+  const isAppleIntelligence = selectedProviderId === "apple_intelligence";
   const isCliProvider =
     selectedProviderId === "codex_cli" || selectedProviderId === "claude_cli";
   const cliInstallUrl =
@@ -124,16 +108,13 @@ export const PostProcessingSettings: React.FC = () => {
       : "https://docs.anthropic.com/en/docs/claude-code/getting-started";
   const requiresApiKey = selectedProvider?.requires_api_key !== false;
 
-  const activePrompt =
-    prompts.find((prompt) => prompt.id === editingPromptId) ?? null;
-
   useEffect(() => {
     setApiKeyInput(currentApiKey);
   }, [currentApiKey, selectedProviderId]);
 
   useEffect(() => {
     setBaseUrlInput(selectedProvider?.base_url ?? "");
-  }, [selectedProvider?.base_url]);
+  }, [selectedProvider?.base_url, selectedProviderId]);
 
   useEffect(() => {
     setModelInput(currentModel);
@@ -175,32 +156,17 @@ export const PostProcessingSettings: React.FC = () => {
   }, [isCliProvider, selectedProviderId, t]);
 
   useEffect(() => {
-    if (!prompts.length) {
-      setEditingPromptId(null);
-      setPromptName("");
-      setPromptText("");
-      return;
-    }
-
-    const nextPromptId =
-      selectedPromptId &&
-      prompts.some((prompt) => prompt.id === selectedPromptId)
-        ? selectedPromptId
-        : prompts[0].id;
-
-    setEditingPromptId(nextPromptId);
-  }, [prompts, selectedPromptId]);
+    if (!isAppleIntelligence) return;
+    commands
+      .checkAppleIntelligenceAvailable()
+      .then(setIsAppleAvailable, (error) =>
+        console.warn("Failed to check Apple Intelligence:", error),
+      );
+  }, [isAppleIntelligence]);
 
   useEffect(() => {
-    if (!activePrompt) {
-      setPromptName("");
-      setPromptText("");
-      return;
-    }
-
-    setPromptName(activePrompt.name);
-    setPromptText(activePrompt.prompt);
-  }, [activePrompt]);
+    void refreshCliStatus();
+  }, [refreshCliStatus]);
 
   const handleProviderChange = useCallback(
     async (providerId: string) => {
@@ -230,10 +196,14 @@ export const PostProcessingSettings: React.FC = () => {
     setIsFetchingModels(true);
     try {
       await fetchPostProcessModels(selectedProviderId);
+    } catch (error) {
+      toast.error(t("settings.models.processingModels.fetchError"), {
+        description: error instanceof Error ? error.message : String(error),
+      });
     } finally {
       setIsFetchingModels(false);
     }
-  }, [fetchPostProcessModels, selectedProviderId]);
+  }, [fetchPostProcessModels, selectedProviderId, t]);
 
   const handleCliAuth = useCallback(async () => {
     if (!isCliProvider) return;
@@ -277,65 +247,6 @@ export const PostProcessingSettings: React.FC = () => {
     await updatePostProcessModel(selectedProviderId, modelInput.trim());
   }, [currentModel, modelInput, selectedProviderId, updatePostProcessModel]);
 
-  const handlePromptChange = useCallback(
-    async (value: string) => {
-      if (value === "__new__") {
-        setEditingPromptId(null);
-        setPromptName("");
-        setPromptText("");
-        return;
-      }
-
-      setEditingPromptId(value);
-      const result = await commands.setPostProcessSelectedPrompt(value);
-      if (result.status === "ok") {
-        await refreshSettings();
-      }
-    },
-    [refreshSettings],
-  );
-
-  const handleSavePrompt = useCallback(async () => {
-    const trimmedName = promptName.trim();
-    const trimmedPrompt = promptText.trim();
-
-    if (!trimmedName || !trimmedPrompt) return;
-
-    if (editingPromptId) {
-      const result = await commands.updatePostProcessPrompt(
-        editingPromptId,
-        trimmedName,
-        trimmedPrompt,
-      );
-      if (result.status === "ok") {
-        await refreshSettings();
-      }
-      return;
-    }
-
-    const result = await commands.addPostProcessPrompt(
-      trimmedName,
-      trimmedPrompt,
-    );
-    if (result.status === "ok") {
-      const selectResult = await commands.setPostProcessSelectedPrompt(
-        result.data.id,
-      );
-      if (selectResult.status === "ok") {
-        await refreshSettings();
-      }
-    }
-  }, [editingPromptId, promptName, promptText, refreshSettings]);
-
-  const handleDeletePrompt = useCallback(async () => {
-    if (!editingPromptId) return;
-    const result = await commands.deletePostProcessPrompt(editingPromptId);
-    if (result.status === "ok") {
-      await refreshSettings();
-    }
-  }, [editingPromptId, refreshSettings]);
-
-  const isAppleIntelligence = selectedProviderId === "apple_intelligence";
   const canEditBaseUrl = selectedProvider?.allow_base_url_edit ?? false;
 
   return (
@@ -473,6 +384,7 @@ export const PostProcessingSettings: React.FC = () => {
                     onClick={refreshCliStatus}
                     disabled={isCheckingCli || isChangingCliAuth}
                     className="flex h-8 w-8 items-center justify-center rounded-md bg-mid-gray/10 transition-colors hover:bg-mid-gray/20 disabled:opacity-40"
+                    aria-label={t("settings.postProcessing.cli.refresh")}
                     title={t("settings.postProcessing.cli.refresh")}
                   >
                     <RefreshCcw
@@ -483,127 +395,83 @@ export const PostProcessingSettings: React.FC = () => {
               </SettingContainer>
             )}
 
-            <SettingContainer
-              title={t("settings.postProcessing.api.model.title")}
-              description={
-                isAppleIntelligence
-                  ? t("settings.postProcessing.api.model.descriptionApple")
-                  : isCliProvider
+            {isAppleIntelligence && isAppleAvailable === false && (
+              <p role="status" className="px-4 py-2 text-sm text-warning">
+                {t("settings.postProcessing.api.appleIntelligence.unavailable")}
+              </p>
+            )}
+            {!isAppleIntelligence && (
+              <SettingContainer
+                title={t("settings.postProcessing.api.model.title")}
+                description={
+                  isCliProvider
                     ? t("settings.postProcessing.cli.modelDescription")
                     : canEditBaseUrl
                       ? t("settings.postProcessing.api.model.descriptionCustom")
                       : t(
                           "settings.postProcessing.api.model.descriptionDefault",
                         )
-              }
-              descriptionMode="tooltip"
-              grouped={true}
-            >
-              <div className="flex items-center gap-2">
-                {modelOptions.length > 0 ? (
-                  <Dropdown
-                    selectedValue={currentModel || null}
-                    options={modelOptions}
-                    onSelect={handleModelSelect}
-                    placeholder={t(
-                      "settings.postProcessing.api.model.placeholderWithOptions",
-                    )}
-                    className="flex-1"
-                  />
-                ) : (
-                  <Input
-                    type="text"
-                    value={modelInput}
-                    onChange={(e) => setModelInput(e.target.value)}
-                    onBlur={handleModelBlur}
-                    placeholder={t(
-                      isAppleIntelligence
-                        ? "settings.postProcessing.api.model.placeholderApple"
-                        : isCliProvider
+                }
+                descriptionMode="tooltip"
+                grouped={true}
+              >
+                <div className="flex items-center gap-2">
+                  {modelOptions.length > 0 ? (
+                    <Dropdown
+                      selectedValue={currentModel || null}
+                      options={modelOptions}
+                      onSelect={handleModelSelect}
+                      placeholder={t(
+                        "settings.postProcessing.api.model.placeholderWithOptions",
+                      )}
+                      className="flex-1"
+                    />
+                  ) : (
+                    <Input
+                      type="text"
+                      value={modelInput}
+                      onChange={(e) => setModelInput(e.target.value)}
+                      onBlur={handleModelBlur}
+                      placeholder={t(
+                        isCliProvider
                           ? "settings.postProcessing.cli.modelPlaceholder"
                           : "settings.postProcessing.api.model.placeholderNoOptions",
-                    )}
-                    variant="compact"
-                    className="flex-1"
-                  />
-                )}
-                {!isAppleIntelligence && !isCliProvider && !canEditBaseUrl && (
-                  <button
-                    onClick={handleFetchModels}
-                    disabled={isFetchingModels || !selectedProviderId}
-                    className="flex items-center justify-center h-8 w-8 rounded-md bg-mid-gray/10 hover:bg-mid-gray/20 transition-colors disabled:opacity-40"
-                    title={t("settings.postProcessing.api.model.refreshModels")}
-                  >
-                    <RefreshCcw
-                      className={`w-3.5 h-3.5 ${isFetchingModels ? "animate-spin" : ""}`}
+                      )}
+                      variant="compact"
+                      className="flex-1"
                     />
-                  </button>
-                )}
-              </div>
-            </SettingContainer>
+                  )}
+                  {!isCliProvider && !canEditBaseUrl && (
+                    <button
+                      onClick={handleFetchModels}
+                      disabled={isFetchingModels || !selectedProviderId}
+                      className="flex items-center justify-center h-8 w-8 rounded-md bg-mid-gray/10 hover:bg-mid-gray/20 transition-colors disabled:opacity-40"
+                      aria-label={t(
+                        "settings.postProcessing.api.model.refreshModels",
+                      )}
+                      title={t(
+                        "settings.postProcessing.api.model.refreshModels",
+                      )}
+                    >
+                      <RefreshCcw
+                        className={`w-3.5 h-3.5 ${isFetchingModels ? "animate-spin" : ""}`}
+                      />
+                    </button>
+                  )}
+                </div>
+              </SettingContainer>
+            )}
           </>
         )}
       </SettingsGroup>
 
-      <SettingsGroup title={t("settings.postProcessing.prompts.title")}>
-        <SettingContainer
-          title={t("settings.postProcessing.prompts.selectedPrompt.title")}
-          description={t(
-            "settings.postProcessing.prompts.selectedPrompt.description",
-          )}
-          descriptionMode="tooltip"
+      <PromptSettings />
+
+      <SettingsGroup title={t("settings.postProcessing.hotkey.title")}>
+        <ShortcutInput
+          shortcutId="transcribe_with_post_process"
           grouped={true}
-          layout="stacked"
-        >
-          <div className="space-y-3">
-            <Dropdown
-              selectedValue={editingPromptId}
-              options={promptOptions}
-              onSelect={handlePromptChange}
-              placeholder={t("settings.postProcessing.prompts.selectPrompt")}
-            />
-
-            <Input
-              type="text"
-              value={promptName}
-              onChange={(e) => setPromptName(e.target.value)}
-              placeholder={t(
-                "settings.postProcessing.prompts.promptLabelPlaceholder",
-              )}
-              variant="compact"
-            />
-
-            <Textarea
-              value={promptText}
-              onChange={(e) => setPromptText(e.target.value)}
-              placeholder={t(
-                "settings.postProcessing.prompts.promptInstructionsPlaceholder",
-              )}
-            />
-
-            <div className="flex gap-2">
-              <Button
-                onClick={handleSavePrompt}
-                variant="primary"
-                size="md"
-                disabled={!promptName.trim() || !promptText.trim()}
-              >
-                {editingPromptId
-                  ? t("settings.postProcessing.prompts.updatePrompt")
-                  : t("settings.postProcessing.prompts.createPrompt")}
-              </Button>
-              {editingPromptId && (
-                <Button
-                  onClick={handleDeletePrompt}
-                  variant="secondary"
-                  size="md"
-                >
-                  {t("settings.postProcessing.prompts.deletePrompt")}
-                </Button>
-              )}
-            </div>
-          </div>
-        </SettingContainer>
+        />
       </SettingsGroup>
     </div>
   );
