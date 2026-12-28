@@ -13,6 +13,7 @@ import { ClipboardHandlingSetting } from "../ClipboardHandling";
 import { AutoSubmit } from "../AutoSubmit";
 
 import { AppendTrailingSpace } from "../AppendTrailingSpace";
+import { PostProcessingToggle } from "../PostProcessingToggle";
 import { TranscriptionPrompt } from "../TranscriptionPrompt";
 import { HistoryLimit } from "../HistoryLimit";
 import { RecordingRetentionPeriodSelector } from "../RecordingRetentionPeriod";
@@ -55,6 +56,7 @@ export const AdvancedSettings: React.FC = () => {
         <TextReplacements descriptionMode="tooltip" grouped />
         <TranscriptionPrompt descriptionMode="tooltip" grouped={true} />
         <AppendTrailingSpace descriptionMode="tooltip" grouped={true} />
+        <PostProcessingToggle descriptionMode="tooltip" grouped={true} />
       </SettingsGroup>
 
       <SettingsGroup title={t("settings.advanced.groups.history")}>
