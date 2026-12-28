@@ -69,10 +69,6 @@ export const settingUpdaters: {
   custom_words: (value) => commands.updateCustomWords(value as string[]),
   text_replacements: (value) =>
     commands.updateTextReplacements(value as TextReplacement[]),
-  whisper_initial_prompt: (value) =>
-    commands.changeWhisperInitialPromptSetting(
-      (value as string | null) ?? null,
-    ),
   transcription_prompt: (value) =>
     commands.updateTranscriptionPrompt((value as string | null) ?? null),
   whisper_use_gpu: (value) =>

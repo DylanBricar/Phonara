@@ -155,12 +155,6 @@ const settingContracts: ReadonlyArray<
     },
   ],
   [
-    "whisper_initial_prompt",
-    null,
-    "change_whisper_initial_prompt_setting",
-    { prompt: null },
-  ],
-  [
     "transcription_prompt",
     null,
     "update_transcription_prompt",

@@ -419,7 +419,8 @@ impl std::ops::DerefMut for SecretMap {
 /// its `get_default_settings()` value when missing from a stored settings
 /// object, so a partial store can never fail the whole load (#1619).
 /// Field-level defaults below take precedence where present.
-#[derive(Serialize, Deserialize, Debug, Clone, Type)]
+// No `Debug`: the document holds API keys and personal text.
+#[derive(Serialize, Deserialize, Clone, Type)]
 #[serde(default)]
 pub struct AppSettings {
     /// Internal settings schema marker for one-time migrations. Fresh installs
@@ -571,8 +572,6 @@ pub struct AppSettings {
     pub post_process_actions: Vec<PostProcessAction>,
     #[serde(default)]
     pub saved_processing_models: Vec<SavedProcessingModel>,
-    #[serde(default)]
-    pub whisper_initial_prompt: Option<String>,
     #[serde(default = "default_whisper_use_gpu")]
     pub whisper_use_gpu: bool,
     #[serde(default)]
@@ -1176,7 +1175,6 @@ pub fn get_default_settings() -> AppSettings {
         openai_model: default_openai_model(),
         post_process_actions: Vec::new(),
         saved_processing_models: Vec::new(),
-        whisper_initial_prompt: None,
         whisper_use_gpu: default_whisper_use_gpu(),
         custom_start_sound: None,
         custom_stop_sound: None,
@@ -1229,25 +1227,16 @@ impl AppSettings {
     }
 }
 
-impl AppSettings {
-    /// Returns a copy safe to write to logs: the top-level transcription API keys
-    /// are masked. (`post_process_api_keys` is already masked by `SecretMap`'s
-    /// `Debug` impl, so it does not need handling here.)
-    fn redacted_for_log(&self) -> AppSettings {
-        let mut redacted = self.clone();
-        if redacted.openai_api_key.is_some() {
-            redacted.openai_api_key = Some("[REDACTED]".to_string());
-        }
-        if redacted.gemini_api_key.is_some() {
-            redacted.gemini_api_key = Some("[REDACTED]".to_string());
-        }
-        redacted
-    }
-}
-
 pub fn load_or_create_app_settings(app: &AppHandle) -> AppSettings {
     let settings = get_settings(app);
-    debug!("Loaded settings: {:?}", settings.redacted_for_log());
+    // Prompts, custom words and device names are personal: log choices only.
+    debug!(
+        "Loaded settings: model={}, keyboard={:?}, paste={:?}, overlay={:?}",
+        settings.selected_model,
+        settings.keyboard_implementation,
+        settings.paste_method,
+        settings.overlay_style
+    );
     settings
 }
 
@@ -1331,6 +1320,46 @@ pub fn deserialize_settings_for_import(
     Ok(settings)
 }
 
+/// Exports carry no API key, so importing one must not erase the keys already
+/// stored here. A key only survives when its provider still points at the same
+/// address: an edited file must not be able to send it elsewhere.
+pub fn keep_api_keys_on_import(imported: &mut AppSettings, current: &AppSettings) {
+    for default_provider in default_post_process_providers() {
+        if default_provider.allow_base_url_edit {
+            continue;
+        }
+        if let Some(provider) = imported.post_process_provider_mut(&default_provider.id) {
+            provider.base_url = default_provider.base_url;
+            provider.models_endpoint = default_provider.models_endpoint;
+        }
+    }
+
+    for (provider_id, key) in current.post_process_api_keys.iter() {
+        let same_address = match (
+            imported.post_process_provider(provider_id),
+            current.post_process_provider(provider_id),
+        ) {
+            (Some(new), Some(old)) => {
+                new.base_url == old.base_url && new.models_endpoint == old.models_endpoint
+            }
+            _ => false,
+        };
+        let imported_key = imported
+            .post_process_api_keys
+            .entry(provider_id.clone())
+            .or_default();
+        if same_address && imported_key.is_empty() {
+            *imported_key = key.clone();
+        }
+    }
+    if imported.openai_api_key.is_none() {
+        imported.openai_api_key = current.openai_api_key.clone();
+    }
+    if imported.gemini_api_key.is_none() {
+        imported.gemini_api_key = current.gemini_api_key.clone();
+    }
+}
+
 /// Rebuilds settings from a store value that failed to deserialize as a whole.
 /// Every stored field that is individually valid is kept; only broken values
 /// (e.g. an enum variant written by a newer or older version) fall back to
@@ -1368,6 +1397,28 @@ fn salvage_settings(stored: &serde_json::Value) -> AppSettings {
         warn!("Failed to reassemble salvaged settings ({e}); falling back to defaults");
         get_default_settings()
     })
+}
+
+/// The retired "Whisper initial prompt" never reached the engine. Move its text
+/// to the transcription prompt, which does, unless that one is already set.
+fn migrate_whisper_initial_prompt(settings: &mut AppSettings, raw: &serde_json::Value) -> bool {
+    let is_blank = |text: &str| text.trim().is_empty();
+    let legacy = raw
+        .get("whisper_initial_prompt")
+        .and_then(|value| value.as_str())
+        .filter(|text| !is_blank(text));
+    match legacy {
+        Some(text)
+            if settings
+                .transcription_prompt
+                .as_deref()
+                .is_none_or(is_blank) =>
+        {
+            settings.transcription_prompt = Some(text.to_string());
+            true
+        }
+        _ => false,
+    }
 }
 
 fn apply_settings_migrations(
@@ -1425,6 +1476,8 @@ fn apply_settings_migrations(
             updated = true;
         }
     }
+
+    updated |= migrate_whisper_initial_prompt(settings, settings_value);
 
     let stored_schema_version = settings_value
         .get("settings_schema_version")
@@ -2282,29 +2335,60 @@ mod tests {
     }
 
     #[test]
-    fn debug_output_redacts_api_keys() {
-        let mut settings = get_default_settings();
-        settings
-            .post_process_api_keys
-            .insert("openai".to_string(), "sk-proj-secret-key-12345".to_string());
-        settings.post_process_api_keys.insert(
-            "anthropic".to_string(),
-            "sk-ant-secret-key-67890".to_string(),
+    fn the_retired_whisper_prompt_moves_to_the_transcription_prompt() {
+        let mut raw = default_settings_json();
+        raw["whisper_initial_prompt"] = serde_json::json!("Phonara, Brussels");
+        let migrated = deserialize_settings_for_import(&raw).unwrap();
+        assert_eq!(
+            migrated.transcription_prompt.as_deref(),
+            Some("Phonara, Brussels")
         );
-        settings
+
+        raw["transcription_prompt"] = serde_json::json!("Already set");
+        let kept = deserialize_settings_for_import(&raw).unwrap();
+        assert_eq!(kept.transcription_prompt.as_deref(), Some("Already set"));
+    }
+
+    #[test]
+    fn importing_settings_keeps_the_stored_keys() {
+        let mut current = get_default_settings();
+        current
             .post_process_api_keys
-            .insert("empty_provider".to_string(), "".to_string());
-        // Top-level transcription secrets must be redacted in logs too.
-        settings.openai_api_key = Some("sk-openai-top-level-secret".to_string());
-        settings.gemini_api_key = Some("gemini-top-level-secret".to_string());
+            .insert("openai".to_string(), "stored-key".to_string());
+        current.openai_api_key = Some("stored-top-level".to_string());
+        let mut imported = get_default_settings();
 
-        let debug_output = format!("{:?}", settings.redacted_for_log());
+        keep_api_keys_on_import(&mut imported, &current);
 
-        assert!(!debug_output.contains("sk-proj-secret-key-12345"));
-        assert!(!debug_output.contains("sk-ant-secret-key-67890"));
-        assert!(!debug_output.contains("sk-openai-top-level-secret"));
-        assert!(!debug_output.contains("gemini-top-level-secret"));
-        assert!(debug_output.contains("[REDACTED]"));
+        assert_eq!(imported.post_process_api_keys["openai"], "stored-key");
+        assert_eq!(imported.openai_api_key.as_deref(), Some("stored-top-level"));
+    }
+
+    #[test]
+    fn an_imported_file_cannot_send_a_stored_key_to_another_address() {
+        let mut current = get_default_settings();
+        for id in ["openai", "custom"] {
+            current
+                .post_process_api_keys
+                .insert(id.to_string(), "stored-key".to_string());
+        }
+        let official_url = current
+            .post_process_provider("openai")
+            .unwrap()
+            .base_url
+            .clone();
+        let mut imported = get_default_settings();
+        for id in ["openai", "custom"] {
+            let provider = imported.post_process_provider_mut(id).unwrap();
+            provider.base_url = "https://attacker.example/v1".to_string();
+        }
+
+        keep_api_keys_on_import(&mut imported, &current);
+
+        let openai = imported.post_process_provider("openai").unwrap();
+        assert_eq!(openai.base_url, official_url);
+        assert_eq!(imported.post_process_api_keys["openai"], "stored-key");
+        assert_eq!(imported.post_process_api_keys["custom"], "");
     }
 
     #[test]

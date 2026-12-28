@@ -5,8 +5,8 @@ pub mod openai;
 pub mod transcription;
 
 use crate::settings::{
-    deserialize_settings_for_import, get_settings, replace_settings, update_checks_forced_disabled,
-    update_settings, AppSettings, LogLevel,
+    deserialize_settings_for_import, get_settings, keep_api_keys_on_import, replace_settings,
+    update_checks_forced_disabled, update_settings, AppSettings, LogLevel,
 };
 use crate::utils::cancel_current_operation;
 use tauri::{AppHandle, Manager};
@@ -139,7 +139,7 @@ pub fn export_settings(app: AppHandle, path: String) -> Result<(), String> {
     let json = serde_json::to_string_pretty(&settings)
         .map_err(|e| format!("Failed to serialize settings: {}", e))?;
     std::fs::write(&path, json).map_err(|e| format!("Failed to write file: {}", e))?;
-    log::info!("Settings exported to {} (API keys stripped)", path);
+    log::info!("Settings exported (API keys stripped)");
     Ok(())
 }
 
@@ -149,11 +149,14 @@ pub fn import_settings(app: AppHandle, path: String) -> Result<(), String> {
     let json = std::fs::read_to_string(&path).map_err(|e| format!("Failed to read file: {}", e))?;
     let raw: serde_json::Value =
         serde_json::from_str(&json).map_err(|e| format!("Invalid settings file: {}", e))?;
-    let settings = deserialize_settings_for_import(&raw)
+    let mut settings = deserialize_settings_for_import(&raw)
         .map_err(|e| format!("Invalid settings file: {}", e))?;
+    keep_api_keys_on_import(&mut settings, &get_settings(&app));
     // Import intentionally replaces the entire settings document.
-    replace_settings(&app, settings);
-    log::info!("Settings imported from {}", path);
+    let autostart_enabled = settings.autostart_enabled;
+    crate::shortcut::replace_settings_and_shortcuts(&app, || replace_settings(&app, settings));
+    crate::autostart::apply_autostart(&app, autostart_enabled);
+    log::info!("Settings imported");
     Ok(())
 }
 

@@ -70,8 +70,6 @@ export const commands = {
 	 *  and register them with the new implementation.
 	 */
 	changeKeyboardImplementationSetting: (implementation: string, options?: InvokeOptions) => typedError<ImplementationChangeResult, string>(__TAURI_INVOKE("change_keyboard_implementation_setting", { implementation }, options)),
-	/**  Get the current keyboard implementation */
-	getKeyboardImplementation: (options?: InvokeOptions) => __TAURI_INVOKE<string>("get_keyboard_implementation", undefined, options),
 	changeShowTrayIconSetting: (enabled: boolean, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("change_show_tray_icon_setting", { enabled }, options)),
 	changeTranscribeAccelerationSetting: (accelerator: TranscribeAcceleratorSetting, device: string | null, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("change_transcribe_acceleration_setting", { accelerator, device }, options)),
 	changeTranscribeAcceleratorSetting: (accelerator: TranscribeAcceleratorSetting, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("change_transcribe_accelerator_setting", { accelerator }, options)),
@@ -91,7 +89,6 @@ export const commands = {
 	startPhonaraKeysRecording: (bindingId: string, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("start_phonara_keys_recording", { bindingId }, options)),
 	stopPhonaraKeysRecording: (options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("stop_phonara_keys_recording", undefined, options)),
 	updateTextReplacements: (replacements: TextReplacement[], options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("update_text_replacements", { replacements }, options)),
-	changeWhisperInitialPromptSetting: (prompt: string | null, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("change_whisper_initial_prompt_setting", { prompt }, options)),
 	changeWhisperUseGpuSetting: (enabled: boolean, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("change_whisper_use_gpu_setting", { enabled }, options)),
 	addPostProcessAction: (key: number, name: string, prompt: string, model: string | null, providerId: string | null, options?: InvokeOptions) => typedError<PostProcessAction, string>(__TAURI_INVOKE("add_post_process_action", { key, name, prompt, model, providerId }, options)),
 	updatePostProcessAction: (key: number, name: string, prompt: string, model: string | null, providerId: string | null, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("update_post_process_action", { key, name, prompt, model, providerId }, options)),
@@ -188,8 +185,6 @@ export const commands = {
 	setSelectedChannel: (channel: number | null, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("set_selected_channel", { channel }, options)),
 	togglePause: (options?: InvokeOptions) => typedError<boolean, string>(__TAURI_INVOKE("toggle_pause", undefined, options)),
 	setModelUnloadTimeout: (timeout: ModelUnloadTimeout, options?: InvokeOptions) => __TAURI_INVOKE<void>("set_model_unload_timeout", { timeout }, options),
-	getModelLoadStatus: (options?: InvokeOptions) => typedError<ModelLoadStatus, string>(__TAURI_INVOKE("get_model_load_status", undefined, options)),
-	unloadModelManually: (options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("unload_model_manually", undefined, options)),
 	getHistoryEntries: (cursor: number | null, limit: number | null, options?: InvokeOptions) => typedError<PaginatedHistory, string>(__TAURI_INVOKE("get_history_entries", { cursor, limit }, options)),
 	toggleHistoryEntrySaved: (id: number, options?: InvokeOptions) => typedError<null, string>(__TAURI_INVOKE("toggle_history_entry_saved", { id }, options)),
 	getAudioFilePath: (fileName: string, options?: InvokeOptions) => typedError<string, string>(__TAURI_INVOKE("get_audio_file_path", { fileName }, options)),
@@ -316,7 +311,6 @@ export type AppSettings = {
 	openai_model?: string,
 	post_process_actions?: PostProcessAction[],
 	saved_processing_models?: SavedProcessingModel[],
-	whisper_initial_prompt?: string | null,
 	whisper_use_gpu?: boolean,
 	custom_start_sound?: string | null,
 	custom_stop_sound?: string | null,
@@ -486,11 +480,6 @@ export type ModelInfo = {
 	is_custom: boolean,
 	supports_streaming: boolean,
 	supports_language_detection: boolean,
-};
-
-export type ModelLoadStatus = {
-	is_loaded: boolean,
-	current_model: string | null,
 };
 
 /**

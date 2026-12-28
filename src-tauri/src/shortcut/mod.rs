@@ -255,6 +255,11 @@ pub fn change_binding(
         }
     };
 
+    if let Some(other) = conflicting_binding(&settings, &id, &binding) {
+        warn!("change_binding: '{}' is already used by '{}'", id, other);
+        return Err(SHORTCUT_IN_USE_ERROR.to_string());
+    }
+
     // If this is the cancel binding, just update the settings and return
     // It's managed dynamically, so we don't register/unregister here
     if id == "cancel" {
@@ -317,6 +322,46 @@ pub fn change_binding(
     })
 }
 
+/// Marker the frontend maps to a localized message.
+const SHORTCUT_IN_USE_ERROR: &str = "shortcut-in-use";
+
+/// The other active binding that already uses `shortcut`, if any. Both
+/// registrations would "succeed" on some backends while only one ever fires.
+fn conflicting_binding(
+    settings: &settings::AppSettings,
+    id: &str,
+    shortcut: &str,
+) -> Option<String> {
+    settings
+        .bindings
+        .iter()
+        .filter(|(other_id, _)| {
+            other_id.as_str() != id
+                && (other_id.as_str() != "transcribe_with_post_process"
+                    || settings.post_process_enabled)
+        })
+        .find(|(_, other)| {
+            is_same_shortcut(
+                settings.keyboard_implementation,
+                &other.current_binding,
+                shortcut,
+            )
+        })
+        .map(|(other_id, _)| other_id.clone())
+}
+
+fn is_same_shortcut(implementation: KeyboardImplementation, a: &str, b: &str) -> bool {
+    fn parsed_equal<T: std::str::FromStr + PartialEq>(a: &str, b: &str) -> bool {
+        matches!((a.parse::<T>(), b.parse::<T>()), (Ok(a), Ok(b)) if a == b)
+    }
+    match implementation {
+        KeyboardImplementation::Tauri => {
+            parsed_equal::<tauri_plugin_global_shortcut::Shortcut>(a, b)
+        }
+        KeyboardImplementation::PhonaraKeys => parsed_equal::<handy_keys::Hotkey>(a, b),
+    }
+}
+
 /// Best-effort re-register of the previous binding after a failed change,
 /// so a failure leaves the user's shortcut working exactly as before.
 fn restore_registration(app: &AppHandle, binding: &ShortcutBinding) {
@@ -333,7 +378,31 @@ fn restore_registration(app: &AppHandle, binding: &ShortcutBinding) {
 pub fn reset_binding(app: AppHandle, id: String) -> Result<BindingResponse, String> {
     let binding = settings::get_stored_binding(&app, &id)
         .ok_or_else(|| format!("Binding '{}' not found", id))?;
+    if binding.default_binding.trim().is_empty() {
+        return Ok(clear_binding(&app, binding));
+    }
     change_binding(app, id, binding.default_binding)
+}
+
+/// Some optional shortcuts have no default: resetting them removes the shortcut.
+fn clear_binding(app: &AppHandle, mut binding: ShortcutBinding) -> BindingResponse {
+    if !binding.current_binding.trim().is_empty() {
+        if let Err(e) = unregister_shortcut(app, binding.clone()) {
+            warn!("Failed to unregister '{}': {}", binding.id, e);
+        }
+        binding.current_binding.clear();
+        settings::update_settings(app, |settings| {
+            settings
+                .bindings
+                .insert(binding.id.clone(), binding.clone());
+        });
+        crate::secure_input::reconcile_fallback(app);
+    }
+    BindingResponse {
+        success: true,
+        binding: Some(binding),
+        error: None,
+    }
 }
 
 /// Unregister every binding while the user is recording a new shortcut in
@@ -436,29 +505,7 @@ pub fn change_keyboard_implementation_setting(
         settings.keyboard_implementation = new_impl;
     });
 
-    // Carbon fallback registrations use the Tauri plugin. Remove them before
-    // registering the full Tauri implementation to avoid duplicate conflicts.
-    if new_impl == KeyboardImplementation::Tauri {
-        crate::secure_input::reconcile_fallback(&app);
-    }
-
-    // Initialize new implementation if needed (PhonaraKeys needs state).
-    if new_impl == KeyboardImplementation::PhonaraKeys
-        && initialize_phonara_keys_with_rollback(&app)?
-    {
-        // Shortcuts already registered during init.
-        crate::secure_input::reconcile_fallback(&app);
-        schedule_cancel_reconcile(&app);
-        return Ok(ImplementationChangeResult {
-            success: true,
-            reset_bindings: vec![],
-        });
-    }
-
-    // Register all shortcuts with new implementation, resetting invalid ones
-    let reset_bindings = register_all_shortcuts_for_implementation(&app, new_impl);
-    crate::secure_input::reconcile_fallback(&app);
-    schedule_cancel_reconcile(&app);
+    let reset_bindings = activate_implementation(&app, new_impl)?;
 
     // Emit event to notify frontend of the change
     let _ = app.emit(
@@ -478,15 +525,51 @@ pub fn change_keyboard_implementation_setting(
     })
 }
 
-/// Get the current keyboard implementation
-#[tauri::command]
-#[specta::specta]
-pub fn get_keyboard_implementation(app: AppHandle) -> String {
-    let settings = settings::get_settings(&app);
-    match settings.keyboard_implementation {
-        KeyboardImplementation::Tauri => "tauri".to_string(),
-        KeyboardImplementation::PhonaraKeys => "phonara_keys".to_string(),
+/// Unregister the current shortcuts, let `replace` swap the stored settings,
+/// then register whatever the new settings ask for.
+pub fn replace_settings_and_shortcuts(app: &AppHandle, replace: impl FnOnce()) {
+    if app
+        .try_state::<crate::commands::ShortcutsInitialized>()
+        .is_none()
+    {
+        replace();
+        return;
     }
+    unregister_all_shortcuts(app, get_settings(app).keyboard_implementation);
+    replace();
+    if let Err(e) = activate_implementation(app, get_settings(app).keyboard_implementation) {
+        error!("Failed to register the imported shortcuts: {}", e);
+    }
+}
+
+/// Register the stored shortcuts with `new_impl` and return the ids of the
+/// bindings that had to be reset because it cannot express them.
+fn activate_implementation(
+    app: &AppHandle,
+    new_impl: KeyboardImplementation,
+) -> Result<Vec<String>, String> {
+    // Carbon fallback registrations use the Tauri plugin. Remove them before
+    // registering the full Tauri implementation to avoid duplicate conflicts.
+    if new_impl == KeyboardImplementation::Tauri {
+        crate::secure_input::reconcile_fallback(app);
+    }
+
+    // Initialize new implementation if needed (PhonaraKeys needs state).
+    if new_impl == KeyboardImplementation::PhonaraKeys
+        && initialize_phonara_keys_with_rollback(app)?
+    {
+        // Shortcuts already registered during init.
+        crate::secure_input::reconcile_fallback(app);
+        schedule_cancel_reconcile(app);
+        return Ok(Vec::new());
+    }
+
+    // Register all shortcuts with new implementation, resetting invalid ones
+    let reset_bindings = register_all_shortcuts_for_implementation(app, new_impl);
+    crate::secure_input::reconcile_fallback(app);
+    schedule_cancel_reconcile(app);
+
+    Ok(reset_bindings)
 }
 
 // ============================================================================
@@ -569,6 +652,10 @@ fn register_all_shortcuts_for_implementation(
             .get(id)
             .cloned()
             .unwrap_or_else(|| default_binding.clone());
+
+        if binding.current_binding.trim().is_empty() {
+            continue;
+        }
 
         // Validate the shortcut for the target implementation
         if let Err(e) =
@@ -1604,8 +1691,61 @@ mod shortcut_key_tests {
 
 #[cfg(test)]
 mod tests {
-    use super::{apply_transcribe_acceleration_settings, reconcile_registration};
-    use crate::settings::{get_default_settings, TranscribeAcceleratorSetting};
+    use super::{
+        apply_transcribe_acceleration_settings, conflicting_binding, reconcile_registration,
+    };
+    use crate::settings::{
+        get_default_settings, KeyboardImplementation, TranscribeAcceleratorSetting,
+    };
+
+    #[test]
+    fn a_shortcut_used_by_another_action_is_a_conflict() {
+        let mut settings = get_default_settings();
+        settings.post_process_enabled = false;
+        for implementation in [
+            KeyboardImplementation::Tauri,
+            KeyboardImplementation::PhonaraKeys,
+        ] {
+            settings.keyboard_implementation = implementation;
+            settings
+                .bindings
+                .get_mut("show_history")
+                .unwrap()
+                .current_binding = "ctrl+shift+h".to_string();
+
+            // Spelling and order do not make a different shortcut.
+            assert_eq!(
+                conflicting_binding(&settings, "transcribe", "shift+ctrl+h").as_deref(),
+                Some("show_history")
+            );
+            assert_eq!(
+                conflicting_binding(&settings, "show_history", "ctrl+shift+h"),
+                None
+            );
+            assert_eq!(
+                conflicting_binding(&settings, "transcribe", "ctrl+shift+j"),
+                None
+            );
+        }
+    }
+
+    #[test]
+    fn the_post_processing_shortcut_only_conflicts_while_it_is_enabled() {
+        let mut settings = get_default_settings();
+        let shortcut = settings.bindings["transcribe_with_post_process"]
+            .current_binding
+            .clone();
+        settings.post_process_enabled = false;
+        assert_eq!(
+            conflicting_binding(&settings, "transcribe", &shortcut),
+            None
+        );
+        settings.post_process_enabled = true;
+        assert_eq!(
+            conflicting_binding(&settings, "transcribe", &shortcut).as_deref(),
+            Some("transcribe_with_post_process")
+        );
+    }
 
     #[test]
     fn late_start_task_cannot_register_after_the_latest_stop_request() {

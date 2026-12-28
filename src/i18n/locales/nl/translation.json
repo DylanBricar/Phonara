@@ -566,11 +566,6 @@
         "emptyFind": "Find text cannot be empty",
         "emptyReplace": "(delete)"
       },
-      "whisperInitialPrompt": {
-        "title": "Whisper Initial Prompt",
-        "description": "Provide an initial prompt to guide Whisper transcription. Use this to hint specific terminology, names, acronyms, or formatting preferences (e.g., \"Meeting with Dr. Smith about the ACME project\"). Only applies to Whisper models.",
-        "placeholder": "e.g., technical terms, names, context..."
-      },
       "transcriptionPrompt": {
         "title": "Transcription Prompt",
         "description": "Custom prompt to guide Whisper transcription style and formatting. Combined with Custom Words when both are set.",

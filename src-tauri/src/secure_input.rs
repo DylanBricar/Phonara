@@ -128,7 +128,7 @@ mod imp {
     use log::{debug, error, info, warn};
     use std::process::Command;
     use std::sync::atomic::{AtomicBool, Ordering};
-    use std::sync::Mutex;
+    use std::sync::{Mutex, MutexGuard, PoisonError, TryLockError};
     use std::time::{Duration, Instant};
 
     /// How often the monitor thread polls.
@@ -461,8 +461,20 @@ mod imp {
     /// Replacing a held push-to-talk registration loses its release. See #1999.
     pub fn reconcile_fallback(app: &AppHandle) {
         let state = app.state::<SecureInputState>();
-        let _operation = state.fallback_operation.lock().unwrap();
+        // The holder registers through the main thread, so a caller already on
+        // the main thread must not wait for it: another pass runs afterwards.
+        let operation = match state.fallback_operation.try_lock() {
+            Ok(operation) => operation,
+            Err(TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),
+            Err(TryLockError::WouldBlock) => {
+                schedule_reconcile(app);
+                return;
+            }
+        };
+        reconcile_locked(app, &state, operation);
+    }
 
+    fn reconcile_locked(app: &AppHandle, state: &SecureInputState, _operation: MutexGuard<'_, ()>) {
         let previous = {
             let mut fallback = state.fallback.lock().unwrap();
             std::mem::take(&mut *fallback)
@@ -484,6 +496,10 @@ mod imp {
                     continue;
                 }
                 if id == "transcribe_with_post_process" && !settings.post_process_enabled {
+                    continue;
+                }
+
+                if binding.current_binding.trim().is_empty() {
                     continue;
                 }
 
@@ -594,8 +610,13 @@ mod imp {
 
     fn schedule_reconcile(app: &AppHandle) {
         let app = app.clone();
-        tauri::async_runtime::spawn(async move {
-            reconcile_fallback(&app);
+        std::thread::spawn(move || {
+            let state = app.state::<SecureInputState>();
+            let operation = state
+                .fallback_operation
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            reconcile_locked(&app, &state, operation);
         });
     }
 

@@ -1,5 +1,5 @@
 use handy_keys::{Hotkey, HotkeyId, HotkeyManager, HotkeyState, KeyboardListener};
-use log::error;
+use log::{error, warn};
 use serde::Serialize;
 use specta::Type;
 use std::collections::HashMap;
@@ -284,7 +284,20 @@ impl PhonaraKeysState {
     }
 
     fn recording_loop(app: AppHandle, running: Arc<AtomicBool>) {
+        let started = Instant::now();
         while running.load(Ordering::SeqCst) {
+            // The window that asked for the capture may be gone: do not leave
+            // every shortcut suspended.
+            if started.elapsed() >= MAX_RECORDING_DURATION {
+                warn!("Shortcut capture timed out");
+                if let Some(state) = app.try_state::<PhonaraKeysState>() {
+                    if let Err(error) = state.stop_recording() {
+                        error!("Failed to stop the shortcut capture: {error}");
+                    }
+                }
+                super::resume_all_shortcuts(&app);
+                break;
+            }
             let event = {
                 let state = match app.try_state::<PhonaraKeysState>() {
                     Some(s) => s,
@@ -443,51 +456,6 @@ pub fn init_shortcuts(app: &AppHandle) -> Result<(), String> {
 
     app.manage(state);
     Ok(())
-}
-
-/// Register an action shortcut (bare digit key, called when recording starts)
-#[allow(dead_code)]
-pub fn register_action_shortcut(app: &AppHandle, binding: ShortcutBinding) {
-    #[cfg(target_os = "linux")]
-    {
-        let _ = (app, binding);
-    }
-
-    #[cfg(not(target_os = "linux"))]
-    {
-        let app_clone = app.clone();
-        let binding_clone = binding;
-        tauri::async_runtime::spawn(async move {
-            if let Some(state) = app_clone.try_state::<PhonaraKeysState>() {
-                if let Err(e) = state.register(&binding_clone) {
-                    error!(
-                        "Failed to register action shortcut '{}': {}",
-                        binding_clone.id, e
-                    );
-                }
-            }
-        });
-    }
-}
-
-/// Unregister an action shortcut (called when recording stops)
-#[allow(dead_code)]
-pub fn unregister_action_shortcut(app: &AppHandle, binding: ShortcutBinding) {
-    #[cfg(target_os = "linux")]
-    {
-        let _ = (app, binding);
-    }
-
-    #[cfg(not(target_os = "linux"))]
-    {
-        let app_clone = app.clone();
-        let binding_clone = binding;
-        tauri::async_runtime::spawn(async move {
-            if let Some(state) = app_clone.try_state::<PhonaraKeysState>() {
-                let _ = state.unregister(&binding_clone);
-            }
-        });
-    }
 }
 
 pub fn register_shortcut(app: &AppHandle, binding: ShortcutBinding) -> Result<(), String> {
