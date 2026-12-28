@@ -52,6 +52,8 @@ export const Slider: React.FC<SliderProps> = ({
         <div className="flex items-center space-x-1 h-6">
           <input
             type="range"
+            // The filled part is drawn from the left.
+            dir="ltr"
             aria-label={label}
             min={min}
             max={max}
