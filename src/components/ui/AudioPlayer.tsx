@@ -201,6 +201,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
       if (!lifecycleRef.current?.active) return;
       group?.releasePlayback(audio);
       setIsPlaying(false);
+      setCurrentTime(audio.currentTime);
     };
 
     audio.addEventListener("loadedmetadata", handleLoadedMetadata);
