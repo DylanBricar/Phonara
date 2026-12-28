@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 
 const run = (command: string, args: string[]) => {
-  const result = spawnSync(command, args, { stdio: "inherit", shell: true });
+  const result = spawnSync(command, args, { stdio: "inherit" });
   if (result.status !== 0) {
     process.exit(result.status ?? 1);
   }
@@ -11,21 +11,18 @@ const run = (command: string, args: string[]) => {
 const capture = (command: string, args: string[]) => {
   const result = spawnSync(command, args, {
     encoding: "utf8",
-    shell: true,
   });
   if (result.status !== 0) {
     process.exit(result.status ?? 1);
   }
-  return result.stdout
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
+  return result.stdout.split("\0").filter(Boolean);
 };
 
 const stagedFiles = capture("git", [
   "diff",
   "--cached",
   "--name-only",
+  "-z",
   "--diff-filter=ACMR",
 ]).filter((file) => existsSync(file));
 
