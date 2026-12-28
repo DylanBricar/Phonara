@@ -115,17 +115,6 @@ check_dependencies() {
     info "Dependency check complete."
 }
 
-setup_vad_model() {
-    local models_dir="$PROJECT_ROOT/src-tauri/resources/models"
-    local vad_model="$models_dir/silero_vad_v4.onnx"
-    if [[ ! -f "$vad_model" ]]; then
-        info "Downloading VAD model..."
-        mkdir -p "$models_dir"
-        curl -o "$vad_model" https://blob.handy.computer/silero_vad_v4.onnx
-        info "VAD model downloaded."
-    fi
-}
-
 main() {
     echo "==============================="
     echo "  Phonara Dev Mode"
@@ -148,8 +137,6 @@ main() {
     info "Installing frontend dependencies..."
     bun install
 
-    # Setup VAD model if needed
-    setup_vad_model
 
     # Launch dev mode (handle macOS cmake issue)
     info "Launching Phonara in development mode..."
