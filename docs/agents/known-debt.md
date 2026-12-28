@@ -100,3 +100,9 @@ Split the part you change when touching one of these. `src/bindings.ts`
 - `latest.json` has no deb, rpm or msi entry: those packages do not self-update.
 - `THIRD-PARTY-NOTICES.md` lists the main bundled components by hand, not every
   Rust crate and npm package.
+- Copied files are not put back on the clipboard after a paste on Windows and
+  Linux, except with the Windows "Reliable paste" option. Text and images are.
+- A model whose hash check is interrupted by quitting the app counts as
+  installed at the next start.
+- Switching to the Tauri shortcut backend while macOS Secure Input is active and
+  another reconcile runs can leave shortcuts off until the next restart.

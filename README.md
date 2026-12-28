@@ -92,7 +92,7 @@ Download the latest release from the [releases page](https://github.com/DylanBri
 
 ### Quick Build (recommended)
 
-Use the provided scripts that handle dependency checks, VAD model download, and build:
+Use the provided scripts that handle dependency checks and the build:
 
 ```bash
 # Production build (artifacts copied to target/)

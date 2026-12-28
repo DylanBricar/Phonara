@@ -243,7 +243,9 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({ onError }) => {
         className="relative"
         ref={dropdownRef}
         onKeyDown={(event) => {
-          if (event.key !== "Escape" || !showModelDropdown) return;
+          if (!showModelDropdown) return;
+          if (event.key === "Tab") setShowModelDropdown(false);
+          if (event.key !== "Escape") return;
           event.stopPropagation();
           setShowModelDropdown(false);
           dropdownRef.current?.querySelector("button")?.focus();
