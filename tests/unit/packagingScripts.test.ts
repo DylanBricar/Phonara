@@ -231,6 +231,7 @@ chmod +x squashfs-root/AppRun
     );
 
     expect(pullRequestWorkflow).toContain("no-cache: false");
+    expect(pullRequestWorkflow).toContain("save-cache: false");
     expect(releaseWorkflow).toContain("no-cache: true");
     expect(windowsWorkflow).toContain("no-cache: ${{ inputs.create-release }}");
     expect(rustTestWorkflow).toContain("  pull_request:\n\nconcurrency:");
@@ -251,5 +252,33 @@ chmod +x squashfs-root/AppRun
       "scripts/ci/audit-windows-package.ps1 @auditParameters",
     );
     expect(sharedBuildWorkflow).not.toContain("$auditArguments = @(");
+  });
+
+  test("finds macOS updater archives with and without a version", () => {
+    const workflow = readFileSync(
+      join(repositoryRoot, ".github/workflows/release.yml"),
+      "utf8",
+    );
+    for (const arch of ["aarch64", "x64"]) {
+      const source = workflow.match(
+        new RegExp(`/(\\^Phonara_[^/]*${arch}\\\\\\.app[^/]*)/\\.test`),
+      )?.[1];
+      expect(source).toBeDefined();
+      const pattern = new RegExp(source ?? "");
+      expect(pattern.test(`Phonara_${arch}.app.tar.gz`)).toBe(true);
+      expect(pattern.test(`Phonara_1.2.3_${arch}.app.tar.gz`)).toBe(true);
+      expect(pattern.test(`Phonara_1.2.3_${arch}.app.tar.gz.sig`)).toBe(false);
+    }
+  });
+
+  test("publishes only after the updater signatures are verified", () => {
+    const workflow = readFileSync(
+      join(repositoryRoot, ".github/workflows/release.yml"),
+      "utf8",
+    );
+    const publishJob = workflow.slice(workflow.indexOf("  publish-release:"));
+    expect(publishJob.slice(0, publishJob.indexOf("steps:"))).toContain(
+      "verify-draft-signatures",
+    );
   });
 });
