@@ -134,17 +134,6 @@ check_dependencies() {
     info "Dependency check complete."
 }
 
-setup_vad_model() {
-    local models_dir="$PROJECT_ROOT/src-tauri/resources/models"
-    local vad_model="$models_dir/silero_vad_v4.onnx"
-    if [[ ! -f "$vad_model" ]]; then
-        info "Downloading VAD model..."
-        mkdir -p "$models_dir"
-        curl -o "$vad_model" https://blob.handy.computer/silero_vad_v4.onnx
-        info "VAD model downloaded."
-    fi
-}
-
 build() {
     local os="$1"
     info "Building Phonara for $os..."
@@ -155,23 +144,16 @@ build() {
     info "Installing frontend dependencies..."
     bun install
 
-    # Setup VAD model if needed
-    setup_vad_model
 
-    # Disable updater artifact signing for local builds (requires TAURI_SIGNING_PRIVATE_KEY)
+    # Local builds have no updater signing key
+    local build_args=()
     if [[ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ]]; then
         info "No signing key found, disabling updater artifacts..."
-        sed -i.bak 's/"createUpdaterArtifacts": true/"createUpdaterArtifacts": false/' "$PROJECT_ROOT/src-tauri/tauri.conf.json"
+        build_args=(--config '{"bundle":{"createUpdaterArtifacts":false}}')
     fi
 
-    # Build
     info "Running Tauri build..."
-    bun run tauri build
-
-    # Restore tauri.conf.json if we modified it
-    if [[ -f "$PROJECT_ROOT/src-tauri/tauri.conf.json.bak" ]]; then
-        mv "$PROJECT_ROOT/src-tauri/tauri.conf.json.bak" "$PROJECT_ROOT/src-tauri/tauri.conf.json"
-    fi
+    bun run tauri build ${build_args[@]+"${build_args[@]}"}
 
     # Clean and copy artifacts to target/
     info "Cleaning target/ directory..."
