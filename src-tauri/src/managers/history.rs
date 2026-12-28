@@ -8,7 +8,7 @@ use specta::Type;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use tauri::{AppHandle, Emitter};
+use tauri::AppHandle;
 use tauri_specta::Event;
 
 /// Database migrations for transcription history.
@@ -155,6 +155,14 @@ fn validate_recording_filename(file_name: &str) -> Result<()> {
     Ok(())
 }
 
+fn remove_recording(path: &Path) -> Result<()> {
+    match fs::remove_file(path) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(anyhow!("Failed to delete the recording: {error}")),
+    }
+}
+
 fn find_recording_in_roots(roots: &[PathBuf], file_name: &str) -> Result<Option<PathBuf>> {
     validate_recording_filename(file_name)?;
     let mut found = None;
@@ -257,6 +265,8 @@ impl HistoryManager {
         info!("Initializing database at {:?}", db_path);
 
         let mut conn = Connection::open(db_path)?;
+        // Overwrite deleted transcripts instead of leaving them in free pages.
+        conn.execute_batch("PRAGMA secure_delete = ON;")?;
 
         // Handle migration from tauri-plugin-sql to rusqlite_migration
         // tauri-plugin-sql used _sqlx_migrations table, rusqlite_migration uses user_version pragma
@@ -525,7 +535,10 @@ impl HistoryManager {
 
         debug!("Saved history entry with id {}", entry.id);
 
-        self.cleanup_old_entries()?;
+        // The entry is saved: a failed cleanup is retried after the next one.
+        if let Err(error) = self.cleanup_old_entries() {
+            error!("Failed to clean up old history entries: {error}");
+        }
 
         // Emit typed event for real-time frontend updates
         if let Err(e) = (HistoryUpdatePayload::Added {
@@ -635,25 +648,23 @@ impl HistoryManager {
         let mut deleted_ids = Vec::new();
 
         for (id, file_name) in entries {
-            let deleted = conn.execute(
-                "DELETE FROM transcription_history WHERE id = ?1",
-                params![id],
-            )?;
-            if deleted == 0 {
-                continue;
-            }
-
-            deleted_ids.push(*id);
             match find_recording_in_roots(recording_roots, file_name) {
                 Ok(Some(file_path)) => {
-                    if let Err(e) = fs::remove_file(&file_path) {
-                        error!("Failed to delete WAV file {}: {}", file_name, e);
-                    } else {
-                        debug!("Deleted old WAV file: {}", file_name);
+                    if let Err(error) = remove_recording(&file_path) {
+                        // Keep the entry so that the next cleanup tries again.
+                        error!("{error}");
+                        continue;
                     }
                 }
                 Ok(None) => {}
                 Err(error) => warn!("Skipping unsafe or ambiguous recording deletion: {error}"),
+            }
+            let deleted = conn.execute(
+                "DELETE FROM transcription_history WHERE id = ?1",
+                params![id],
+            )?;
+            if deleted > 0 {
+                deleted_ids.push(*id);
             }
         }
 
@@ -868,28 +879,6 @@ impl HistoryManager {
             .ok_or_else(|| anyhow!("Audio file not found"))
     }
 
-    #[allow(dead_code)]
-    pub fn update_transcription_text(
-        &self,
-        id: i64,
-        new_text: &str,
-        model_name: Option<&str>,
-    ) -> Result<()> {
-        let conn = self.get_connection()?;
-        conn.execute(
-            "UPDATE transcription_history SET transcription_text = ?1, model_name = ?2 WHERE id = ?3",
-            params![new_text, model_name, id],
-        )?;
-
-        debug!("Updated transcription text for entry {}", id);
-
-        if let Err(e) = self.app_handle.emit("history-updated", ()) {
-            error!("Failed to emit history-updated event: {}", e);
-        }
-
-        Ok(())
-    }
-
     pub async fn get_entry_by_id(&self, id: i64) -> Result<Option<HistoryEntry>> {
         let conn = self.get_connection()?;
         let mut stmt = conn.prepare(
@@ -925,13 +914,12 @@ impl HistoryManager {
             .optional()?
         };
 
-        if let Some(ref file_name) = file_name_opt {
-            if let Ok(file_path) = self.get_audio_file_path(file_name) {
-                if let Err(e) = fs::remove_file(file_path) {
-                    error!("Failed to delete audio file {}: {}", file_name, e);
-                    // Continue with database deletion even if file deletion fails
-                }
-            }
+        if let Some(file_path) = file_name_opt
+            .as_deref()
+            .and_then(|file_name| self.get_audio_file_path(file_name).ok())
+        {
+            // Keep the entry: without it the recording could no longer be found.
+            remove_recording(&file_path)?;
         }
 
         // Delete from database
@@ -1095,6 +1083,29 @@ mod tests {
 
         assert_eq!(deleted, vec![1]);
         assert!(!recording.exists());
+    }
+
+    #[test]
+    fn a_recording_that_cannot_be_deleted_is_an_error_but_a_missing_one_is_not() {
+        let recordings = tempfile::tempdir().expect("create temp dir");
+        // A directory cannot be removed as a file, on any platform.
+        assert!(remove_recording(recordings.path()).is_err());
+        assert!(remove_recording(&recordings.path().join("missing.wav")).is_ok());
+    }
+
+    #[test]
+    fn deleted_transcripts_do_not_stay_in_the_database_file() {
+        let directory = tempfile::tempdir().expect("create temp dir");
+        let path = directory.path().join("history.db");
+        let conn = HistoryManager::try_open_and_migrate(&path).expect("open the database");
+        insert_entry(&conn, 100, "private-dictation-marker", None);
+        conn.execute("DELETE FROM transcription_history", [])
+            .expect("delete the entry");
+        drop(conn);
+        let bytes = fs::read(&path).expect("read the database");
+        assert!(!bytes
+            .windows(b"private-dictation-marker".len())
+            .any(|window| window == b"private-dictation-marker"));
     }
 
     #[test]
