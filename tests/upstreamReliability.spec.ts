@@ -97,6 +97,8 @@ test.beforeEach(async ({ page }) => {
           case "delete_history_entry":
             if (window.historyHarness.failDelete) throw "database write failed";
             return null;
+          case "plugin:dialog|message":
+            return "Yes";
           case "get_microphone_status":
           case "refresh_microphone_devices":
             return {
@@ -206,9 +208,12 @@ test("settings controls have names and Escape returns focus to the dropdown", as
   await expect(
     page.getByRole("slider", { name: "Volume", exact: true }),
   ).toHaveCount(1);
-  const trigger = page.getByRole("button", { name: "Marimba", exact: true });
+  const trigger = page.getByRole("button", {
+    name: "Sound Theme Marimba",
+    exact: true,
+  });
   await trigger.click();
-  const option = page.getByRole("button", { name: "Pop", exact: true });
+  const option = page.getByRole("option", { name: "Pop", exact: true });
   await expect(option).toBeVisible();
   await option.focus();
   await page.keyboard.press("Escape");

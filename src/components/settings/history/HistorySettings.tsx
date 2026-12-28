@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
+import { ask } from "@tauri-apps/plugin-dialog";
 import { readFile } from "@tauri-apps/plugin-fs";
 import { Check, Copy, FolderOpen, RotateCcw, Star, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -24,12 +25,12 @@ const IconButton: React.FC<{
   children: React.ReactNode;
 }> = ({ onClick, title, disabled, active, children }) => (
   <button
+    type="button"
     onClick={onClick}
     disabled={disabled}
+    aria-label={title}
     className={`p-1.5 rounded-md flex items-center justify-center transition-colors cursor-pointer disabled:cursor-not-allowed disabled:text-text/20 ${
-      active
-        ? "text-logo-primary hover:text-logo-primary/80"
-        : "text-text/50 hover:text-logo-primary"
+      active ? "text-accent-text" : "text-text/60 hover:text-accent-text"
     }`}
     title={title}
   >
@@ -65,6 +66,7 @@ export const HistorySettings: React.FC = () => {
   const osType = useOsType();
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const entriesRef = useRef<HistoryEntry[]>([]);
@@ -82,6 +84,7 @@ export const HistorySettings: React.FC = () => {
 
     if (isFirstPage) setLoading(true);
 
+    setLoadFailed(false);
     try {
       const result = await commands.getHistoryEntries(
         cursor ?? null,
@@ -98,8 +101,12 @@ export const HistorySettings: React.FC = () => {
           ];
         });
         setHasMore(has_more);
+      } else {
+        throw new Error(result.error);
       }
-    } catch {
+    } catch (error) {
+      console.error("Failed to load the history:", error);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       loadingRef.current = false;
@@ -113,7 +120,7 @@ export const HistorySettings: React.FC = () => {
 
   // Infinite scroll via IntersectionObserver
   useEffect(() => {
-    if (loading) return;
+    if (loading || loadFailed) return;
 
     const sentinel = sentinelRef.current;
     if (!sentinel || !hasMore) return;
@@ -133,7 +140,7 @@ export const HistorySettings: React.FC = () => {
 
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [loading, hasMore, loadPage]);
+  }, [loading, loadFailed, hasMore, loadPage]);
 
   // Listen for new entries added from the transcription pipeline
   useEffect(() => {
@@ -231,6 +238,7 @@ export const HistorySettings: React.FC = () => {
       }
     } catch (error) {
       console.error("Failed to open recordings folder:", error);
+      toast.error(t("settings.history.openFolderError"));
     }
   };
 
@@ -242,7 +250,7 @@ export const HistorySettings: React.FC = () => {
         {t("settings.history.loading")}
       </div>
     );
-  } else if (entries.length === 0) {
+  } else if (entries.length === 0 && !loadFailed) {
     content = (
       <div className="px-4 py-3 text-center text-text/60">
         {t("settings.history.empty")}
@@ -266,6 +274,21 @@ export const HistorySettings: React.FC = () => {
             ))}
           </div>
         </AudioPlayerGroup>
+        {loadFailed && (
+          <div
+            role="alert"
+            className="flex flex-col items-center gap-2 px-4 py-3 text-sm"
+          >
+            <p>{t("settings.history.loadError")}</p>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => loadPage(entries[entries.length - 1]?.id)}
+            >
+              {t("common.retry")}
+            </Button>
+          </div>
+        )}
         {/* Sentinel for infinite scroll */}
         <div ref={sentinelRef} className="h-1" />
       </>
@@ -277,7 +300,7 @@ export const HistorySettings: React.FC = () => {
       <div className="space-y-2">
         <div className="px-4 flex items-center justify-between">
           <div>
-            <h2 className="text-xs font-medium text-mid-gray uppercase tracking-wide">
+            <h2 className="text-xs font-medium text-text/60 uppercase tracking-wide">
               {t("settings.history.title")}
             </h2>
           </div>
@@ -348,6 +371,11 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = React.memo(
     };
 
     const handleDeleteEntry = async () => {
+      const confirmed = await ask(t("settings.history.deleteConfirm"), {
+        title: t("settings.history.delete"),
+        kind: "warning",
+      });
+      if (!confirmed) return;
       try {
         await deleteAudio(entry.id);
       } catch (error) {
@@ -436,7 +464,7 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = React.memo(
               ? ""
               : hasTranscription
                 ? "text-text/90 select-text cursor-text whitespace-pre-wrap break-words"
-                : "text-text/40"
+                : "text-text/60"
           }`}
           style={
             retrying
