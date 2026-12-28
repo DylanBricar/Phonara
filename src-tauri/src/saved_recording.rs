@@ -48,22 +48,35 @@ pub(crate) fn save_recording(
 
 /// Audio written to disk that no history entry references yet. Dropping it
 /// deletes the file, so a cancelled dictation leaves nothing behind.
-pub(crate) struct UnsavedRecording(Option<PathBuf>);
+pub(crate) struct UnsavedRecording {
+    path: Option<PathBuf>,
+    file_name: String,
+    is_verified: bool,
+}
 
 impl UnsavedRecording {
-    pub(crate) fn new(path: PathBuf) -> Self {
-        Self(Some(path))
+    pub(crate) fn new(recordings_dir: &Path, file_name: String, is_verified: bool) -> Self {
+        Self {
+            path: Some(recordings_dir.join(&file_name)),
+            file_name,
+            is_verified,
+        }
     }
 
-    /// Hand the file over to history.
-    pub(crate) fn keep(mut self) {
-        self.0 = None;
+    /// Hand the file over to history and return the name to store there. Audio
+    /// that failed verification is only worth keeping when there is no text.
+    pub(crate) fn into_history_name(mut self, has_transcription: bool) -> String {
+        if has_transcription && !self.is_verified {
+            return history_recording_name(None);
+        }
+        self.path = None;
+        std::mem::take(&mut self.file_name)
     }
 }
 
 impl Drop for UnsavedRecording {
     fn drop(&mut self) {
-        let Some(path) = self.0.take() else {
+        let Some(path) = self.path.take() else {
             return;
         };
         if let Err(error) = std::fs::remove_file(&path) {
@@ -79,18 +92,36 @@ mod tests {
     use std::thread;
 
     #[test]
-    fn a_discarded_recording_is_deleted_and_a_kept_one_stays() {
+    fn a_cancelled_recording_is_deleted() {
         let directory = tempfile::tempdir().expect("create recording directory");
-        for (keep, name) in [(false, "discarded.wav"), (true, "kept.wav")] {
-            let path = directory.path().join(name);
+        for is_verified in [true, false] {
+            let path = directory.path().join("cancelled.wav");
             std::fs::write(&path, b"audio").expect("write recording");
-            let recording = UnsavedRecording::new(path.clone());
-            if keep {
-                recording.keep();
-            } else {
-                drop(recording);
-            }
-            assert_eq!(path.exists(), keep);
+            drop(UnsavedRecording::new(
+                directory.path(),
+                "cancelled.wav".to_string(),
+                is_verified,
+            ));
+            assert!(!path.exists());
+        }
+    }
+
+    #[test]
+    fn doubtful_audio_is_kept_only_when_the_transcription_failed() {
+        let directory = tempfile::tempdir().expect("create recording directory");
+        let path = directory.path().join("dictation.wav");
+        for (is_verified, has_transcription, kept) in [
+            (true, true, true),
+            (true, false, true),
+            (false, true, false),
+            (false, false, true),
+        ] {
+            std::fs::write(&path, b"audio").expect("write recording");
+            let name =
+                UnsavedRecording::new(directory.path(), "dictation.wav".to_string(), is_verified)
+                    .into_history_name(has_transcription);
+            assert_eq!(path.exists(), kept);
+            assert_eq!(name == "dictation.wav", kept);
         }
     }
 
