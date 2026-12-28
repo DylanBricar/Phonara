@@ -25,6 +25,9 @@ for (const input of ["mouse", "touch"] as const) {
       .poll(async () => Number(await slider.inputValue()))
       .toBeGreaterThan(11);
     await page.getByRole("button", { name: "Pause", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Play", exact: true }),
+    ).toBeVisible();
     const position = Number(await slider.inputValue());
     await slider.dispatchEvent(input === "mouse" ? "mousedown" : "touchstart");
     // Let React install the end listener without sending a change event.
