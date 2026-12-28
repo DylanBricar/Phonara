@@ -1,5 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { ask } from "@tauri-apps/plugin-dialog";
 import { Dropdown } from "../ui/Dropdown";
 import { SettingContainer } from "../ui/SettingContainer";
 import { useSettings } from "../../hooks/useSettings";
@@ -17,9 +18,17 @@ export const RecordingRetentionPeriodSelector: React.FC<RecordingRetentionPeriod
 
     const selectedRetentionPeriod =
       getSetting("recording_retention_period") || "never";
-    const historyLimit = getSetting("history_limit") || 5;
+    const historyLimit = getSetting("history_limit") ?? 5;
 
     const handleRetentionPeriodSelect = async (period: string) => {
+      if (period === selectedRetentionPeriod) return;
+      const confirmed =
+        period === "never" ||
+        (await ask(t("settings.debug.recordingRetention.confirm"), {
+          title: t("settings.debug.recordingRetention.title"),
+          kind: "warning",
+        }));
+      if (!confirmed) return;
       await updateSetting(
         "recording_retention_period",
         period as RecordingRetentionPeriod,
