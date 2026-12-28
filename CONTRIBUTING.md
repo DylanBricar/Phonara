@@ -14,7 +14,7 @@ Phonara aims to be the most forkable speech-to-text app. The goal is to create b
 
 - **Simplicity**: Clear, maintainable code over clever solutions
 - **Extensibility**: Make it easy for others to fork and customize
-- **Privacy**: Keep everything local and offline
+- **Privacy**: Transcribe on the machine; anything that leaves it is optional and off by default
 - **Accessibility**: Free tooling that belongs in everyone's hands
 
 ## 🚀 Getting Started
@@ -50,14 +50,7 @@ Before you begin, ensure you have the following installed:
    bun install
    ```
 
-5. **Download required models**:
-
-   ```bash
-   mkdir -p src-tauri/resources/models
-   curl -o src-tauri/resources/models/silero_vad_v4.onnx https://blob.handy.computer/silero_vad_v4.onnx
-   ```
-
-6. **Run in development mode**:
+5. **Run in development mode**:
    ```bash
    bun run tauri dev
    # On macOS if you encounter cmake errors:
@@ -305,7 +298,6 @@ Look for issues labeled `good first issue` or `help wanted` if you're new to the
 
 ## 📞 Getting Help
 
-- **Discord**: Join our [Discord community](https://discord.com/invite/WVBeWsNXK4)
 - **Issues**: Ask questions or report problems in [GitHub Issues](https://github.com/DylanBricar/Phonara/issues)
 
 ## 📜 License

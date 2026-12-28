@@ -1,8 +1,8 @@
 # Phonara
 
-**A free, open-source, cross-platform speech-to-text desktop application that works completely offline.**
+**A free, open-source, cross-platform speech-to-text desktop application that transcribes offline.**
 
-Press a shortcut, speak, and your words appear in any text field. Everything runs locally on your machine without sending any information to the cloud.
+Press a shortcut, speak, and your words appear in any text field. Transcription runs on your machine: your voice is never sent to a server. See [Privacy](#privacy) for the optional features that use the network.
 
 ## How It Works
 
@@ -35,7 +35,7 @@ Press a shortcut, speak, and your words appear in any text field. Everything run
 - **Custom audio feedback sounds** - Use your own WAV/MP3/OGG/FLAC files (PR #768)
 - **Post-transcription hook** - Run a script after transcription, receiving text via stdin (PR #930)
 - **Symmetric audio bars** - Mirrored audio visualization with 13 bars, 150-2500Hz range (PR #552)
-- **Whisper initial prompt** - Set a prompt to guide Whisper's transcription (Issue #199)
+- **Transcription prompt** - Set a prompt to guide Whisper's transcription (Issue #199)
 - **Windows microphone permission** - Onboarding step for mic permission on Windows (PR #991)
 - **Long audio chunking** - Audio >28s is automatically split at silence boundaries with 0.5s overlap to prevent Whisper hallucinations
 - **Hallucination filtering** - Detects and removes punctuation-only output, repeated characters (!!!!!), spaced repetitions (! ! ! !), and stutter artifacts
@@ -108,16 +108,26 @@ Use the provided scripts that handle dependency checks, VAD model download, and 
 # Install dependencies
 bun install
 
-# Download VAD model (required)
-mkdir -p src-tauri/resources/models
-curl -o src-tauri/resources/models/silero_vad_v4.onnx https://blob.handy.computer/silero_vad_v4.onnx
-
 # Development
 bun run tauri dev
 
 # Production build
 bun run tauri build
 ```
+
+## Privacy
+
+- Audio is recorded only during a dictation, or while a setting that keeps the
+  microphone open is on. It is transcribed on your machine.
+- Recordings and their text are kept in the history, in the app data folder.
+  Choose how many entries to keep and when recordings are deleted in
+  **Settings → Advanced**.
+- **Post-processing** is off by default. When it is on, the text of a dictation
+  (never the audio) goes to the provider you select: a cloud API, a command-line
+  tool signed in to your own account, or a local server such as Ollama.
+- API keys are stored unencrypted in the settings file of the app data folder.
+- Phonara contacts GitHub to look for updates (this can be turned off) and the
+  model hosts when you download a model. It sends no analytics.
 
 ## Microphone preferences
 
@@ -190,36 +200,18 @@ audio-player and IME fixes included in Phonara 0.9.9.
 2. **Fork the repository** and create a feature branch
 3. **Test thoroughly** on your target platform
 4. **Submit a pull request** with clear description of changes
-5. **Join the discussion** - reach out at [contact@handy.computer](mailto:contact@handy.computer)
 
 The goal is to create both a useful tool and a foundation for others to build upon—a well-patterned, simple codebase that serves the community.
-
-## Sponsors
-
-<div align="center">
-  We're grateful for the support of our sponsors who help make Phonara possible:
-  <br><br>
-  <a href="https://wordcab.com">
-    <img src="sponsor-images/wordcab.png" alt="Wordcab" width="120" height="120">
-  </a>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="https://github.com/epicenter-so/epicenter">
-    <img src="sponsor-images/epicenter.png" alt="Epicenter" width="120" height="120">
-  </a>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="https://boltai.com?utm_source=handy">
-    <img src="sponsor-images/boltai.jpg" alt="Bolt AI" width="120" height="120">
-  </a>
-</div>
 
 ## Related Projects
 
 - **[Handy CLI](https://github.com/cjpais/handy-cli)** - The original Python command-line version
-- **[handy.computer](https://handy.computer)** - Project website with demos and documentation
+- **[handy.computer](https://handy.computer)** - Website of the original Handy project
 
 ## License
 
-MIT License - see [LICENSE](LICENSE) for details.
+MIT License - see [LICENSE](LICENSE) for details. Bundled third-party components are listed in
+[THIRD-PARTY-NOTICES.md](src-tauri/resources/THIRD-PARTY-NOTICES.md).
 
 Handy is open-source software, but the Handy name, logo, icon, and brand assets are not open-source. Unofficial forks, rewrites, and redistributions must use their own branding and must not imply endorsement or affiliation.
 
