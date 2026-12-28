@@ -22,6 +22,7 @@ mod microphone;
 mod overlay;
 mod paste_tx;
 pub mod portable;
+mod saved_recording;
 mod secure_input;
 mod settings;
 mod shortcut;
@@ -402,10 +403,13 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                     log::warn!("No model is currently loaded.");
                     return;
                 }
-                match transcription_manager.unload_model() {
+                // Unloading waits for a running transcription: never on the
+                // main thread, which would freeze the whole interface.
+                let transcription_manager = Arc::clone(&transcription_manager);
+                std::thread::spawn(move || match transcription_manager.unload_model() {
                     Ok(()) => log::info!("Model unloaded via tray."),
                     Err(e) => log::error!("Failed to unload model via tray: {}", e),
-                }
+                });
             }
             "cancel" => {
                 use crate::utils::cancel_current_operation;
@@ -1323,6 +1327,10 @@ pub fn run(cli_args: CliArgs) {
         }
         // Teardown transcribe.cpp before exit
         tauri::RunEvent::Exit => {
+            // Quitting mid-recording must not leave the system output muted.
+            if let Some(recorder) = app.try_state::<Arc<AudioRecordingManager>>() {
+                recorder.remove_mute();
+            }
             if let Some(tm) = app.try_state::<Arc<TranscriptionManager>>() {
                 if let Err(error) = tm.shutdown() {
                     log::warn!("Transcription shutdown did not finish cleanly: {error}");

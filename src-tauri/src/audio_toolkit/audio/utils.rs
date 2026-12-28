@@ -1,7 +1,7 @@
 use anyhow::Result;
 use hound::{WavReader, WavSpec, WavWriter};
-use log::debug;
-use std::fs::OpenOptions;
+use log::{debug, warn};
+use std::fs::{File, OpenOptions};
 use std::io::BufWriter;
 use std::path::Path;
 
@@ -44,16 +44,24 @@ pub fn save_wav_file<P: AsRef<Path>>(file_path: P, samples: &[f32]) -> Result<()
         .write(true)
         .create_new(true)
         .open(file_path.as_ref())?;
-    let mut writer = WavWriter::new(BufWriter::new(file), spec)?;
+    if let Err(error) = write_samples(file, spec, samples) {
+        // A full disk would otherwise leave partial audio nothing refers to.
+        if let Err(cleanup) = std::fs::remove_file(file_path.as_ref()) {
+            warn!("Failed to delete a partial WAV file: {cleanup}");
+        }
+        return Err(error);
+    }
+    debug!("Saved WAV file with {} samples", samples.len());
+    Ok(())
+}
 
-    // Convert f32 samples to i16 for WAV
+fn write_samples(file: File, spec: WavSpec, samples: &[f32]) -> Result<()> {
+    let mut writer = WavWriter::new(BufWriter::new(file), spec)?;
     for sample in samples {
         let sample_i16 = (sample * i16::MAX as f32) as i16;
         writer.write_sample(sample_i16)?;
     }
-
     writer.finalize()?;
-    debug!("Saved WAV file: {:?}", file_path.as_ref());
     Ok(())
 }
 

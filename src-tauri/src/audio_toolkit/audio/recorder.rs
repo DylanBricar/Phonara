@@ -127,8 +127,7 @@ impl AudioRecorder {
         let (recorder, failed) =
             open_with_channel_fallback(self.selected_channel, open).map_err(capture_error)?;
         log::info!(
-            "Opened handy-recorder microphone id={} native={}Hz/{}ch speech={}Hz/{}ch chunk={}",
-            recorder.info().device.id,
+            "Opened handy-recorder microphone native={}Hz/{}ch speech={}Hz/{}ch chunk={}",
             recorder.info().device_format.sample_rate,
             recorder.info().device_format.channels,
             recorder.info().format.sample_rate,
