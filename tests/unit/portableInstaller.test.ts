@@ -1,10 +1,8 @@
-// Standalone assert check (no JS unit-test runner in this repo). Run with:
-//   bun src/components/update-checker/portableInstaller.test.ts
-import assert from "node:assert";
+import { expect, test } from "bun:test";
 import {
   resolvePortableInstallerUrl,
   PORTABLE_RELEASES_URL,
-} from "./portableInstaller";
+} from "../../src/components/update-checker/portableInstaller";
 
 const X64_SETUP =
   "https://github.com/DylanBricar/Phonara/releases/download/v0.9.4/Phonara_0.9.4_x64-setup.exe";
@@ -26,40 +24,25 @@ const manifest = {
   },
 };
 
-// x64 Windows -> the x64 NSIS asset, pinned to the release tag
-assert.equal(
-  resolvePortableInstallerUrl(manifest, "windows", "x86_64"),
-  X64_SETUP,
-);
+test("offers the installer built for the running Windows architecture", () => {
+  expect(resolvePortableInstallerUrl(manifest, "windows", "x86_64")).toBe(
+    X64_SETUP,
+  );
+  expect(resolvePortableInstallerUrl(manifest, "windows", "aarch64")).toBe(
+    ARM64_SETUP,
+  );
+});
 
-// arm64 Windows -> the arm64 NSIS asset
-assert.equal(
-  resolvePortableInstallerUrl(manifest, "windows", "aarch64"),
-  ARM64_SETUP,
-);
-
-// no manifest (check() failed or returned no update) -> releases page fallback
-assert.equal(
-  resolvePortableInstallerUrl(undefined, "windows", "x86_64"),
-  PORTABLE_RELEASES_URL,
-);
-
-// no NSIS bundle for this arch -> releases page fallback
-assert.equal(
-  resolvePortableInstallerUrl(manifest, "windows", "x86"),
-  PORTABLE_RELEASES_URL,
-);
-
-// non-Windows portable install -> releases page, never a Windows .exe
-assert.equal(
-  resolvePortableInstallerUrl(manifest, "macos", "aarch64"),
-  PORTABLE_RELEASES_URL,
-);
-
-// malformed manifest -> releases page fallback
-assert.equal(
-  resolvePortableInstallerUrl({ platforms: "nope" }, "windows", "x86_64"),
-  PORTABLE_RELEASES_URL,
-);
-
-console.log("portableInstaller: all assertions passed");
+test("falls back to the releases page when no installer fits", () => {
+  const cases: [unknown, string, string][] = [
+    [undefined, "windows", "x86_64"],
+    [manifest, "windows", "x86"],
+    [manifest, "macos", "aarch64"],
+    [{ platforms: "nope" }, "windows", "x86_64"],
+  ];
+  for (const [value, os, arch] of cases) {
+    expect(resolvePortableInstallerUrl(value, os, arch)).toBe(
+      PORTABLE_RELEASES_URL,
+    );
+  }
+});
