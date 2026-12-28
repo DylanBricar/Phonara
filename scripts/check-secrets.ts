@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 
-const trackedFiles = spawnSync("git", ["ls-files"], {
+const trackedFiles = spawnSync("git", ["ls-files", "-z"], {
   encoding: "utf8",
-  shell: true,
 });
 
 if (trackedFiles.status !== 0) {
@@ -20,7 +19,7 @@ const ignoredPathPatterns = [
 ];
 
 const textFilePattern =
-  /\.(css|html|json|md|nsi|rs|sh|toml|ts|tsx|txt|yml|yaml)$/;
+  /(\.(cjs|css|env|html|js|json|key|md|mjs|nix|nsi|pem|plist|ps1|py|rs|sh|swift|toml|ts|tsx|txt|yml|yaml)|\.env[^/]*)$/;
 
 const secretPatterns = [
   {
@@ -36,9 +35,9 @@ const secretPatterns = [
 
 const violations: string[] = [];
 
-for (const rawPath of trackedFiles.stdout.split(/\r?\n/).filter(Boolean)) {
+for (const rawPath of trackedFiles.stdout.split("\0")) {
   const file = rawPath.replaceAll("\\", "/");
-  if (!textFilePattern.test(file)) continue;
+  if (!textFilePattern.test(file) || !existsSync(rawPath)) continue;
   if (ignoredPathPatterns.some((pattern) => pattern.test(file))) continue;
 
   const content = readFileSync(rawPath, "utf8");
