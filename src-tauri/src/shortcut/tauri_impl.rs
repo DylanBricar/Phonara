@@ -175,42 +175,6 @@ pub fn unregister_shortcut(app: &AppHandle, binding: ShortcutBinding) -> Result<
     Ok(())
 }
 
-/// Register an action shortcut (ctrl+digit, called when recording starts)
-#[allow(dead_code)]
-pub fn register_action_shortcut(app: &AppHandle, binding: ShortcutBinding) {
-    #[cfg(target_os = "linux")]
-    {
-        let _ = (app, binding);
-    }
-
-    #[cfg(not(target_os = "linux"))]
-    {
-        let app_clone = app.clone();
-        tauri::async_runtime::spawn(async move {
-            if let Err(e) = register_shortcut(&app_clone, binding) {
-                error!("Failed to register action shortcut: {}", e);
-            }
-        });
-    }
-}
-
-/// Unregister an action shortcut (called when recording stops)
-#[allow(dead_code)]
-pub fn unregister_action_shortcut(app: &AppHandle, binding: ShortcutBinding) {
-    #[cfg(target_os = "linux")]
-    {
-        let _ = (app, binding);
-    }
-
-    #[cfg(not(target_os = "linux"))]
-    {
-        let app_clone = app.clone();
-        tauri::async_runtime::spawn(async move {
-            let _ = unregister_shortcut(&app_clone, binding);
-        });
-    }
-}
-
 #[cfg(test)]
 mod validation_tests {
     use super::validate_shortcut;

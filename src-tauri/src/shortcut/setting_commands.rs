@@ -16,18 +16,6 @@ pub fn update_text_replacements(
 
 #[tauri::command]
 #[specta::specta]
-pub fn change_whisper_initial_prompt_setting(
-    app: AppHandle,
-    prompt: Option<String>,
-) -> Result<(), String> {
-    settings::update_settings(&app, |settings| {
-        settings.whisper_initial_prompt = prompt;
-    });
-    Ok(())
-}
-
-#[tauri::command]
-#[specta::specta]
 pub fn change_whisper_use_gpu_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
     let accelerator = if enabled {
         settings::TranscribeAcceleratorSetting::Auto
@@ -151,10 +139,15 @@ pub fn delete_saved_processing_model(app: AppHandle, id: String) -> Result<(), S
             return Err(format!("Saved model '{}' not found", id));
         }
 
+        // Only the first colon separates the provider: model ids such as
+        // "llama3.1:8b" contain their own.
+        let Some((provider_id, model_id)) = id.split_once(':') else {
+            return Ok(());
+        };
         for action in &mut settings.post_process_actions {
-            let matches = action.provider_id.as_deref() == Some(id.split(':').next().unwrap_or(""))
-                && action.model.as_deref() == id.split(':').nth(1);
-            if matches {
+            if action.provider_id.as_deref() == Some(provider_id)
+                && action.model.as_deref() == Some(model_id)
+            {
                 action.model = None;
                 action.provider_id = None;
             }

@@ -566,11 +566,6 @@
         "emptyFind": "Le texte de recherche ne peut pas être vide",
         "emptyReplace": "(supprimer)"
       },
-      "whisperInitialPrompt": {
-        "title": "Prompt initial Whisper",
-        "description": "Fournir un prompt initial pour guider la transcription Whisper. Utilisez-le pour indiquer une terminologie spécifique, des noms, des acronymes ou des préférences de formatage. S'applique uniquement aux modèles Whisper.",
-        "placeholder": "ex. termes techniques, noms, contexte..."
-      },
       "transcriptionPrompt": {
         "title": "Transcription Prompt",
         "description": "Custom prompt to guide Whisper transcription style and formatting. Combined with Custom Words when both are set.",
