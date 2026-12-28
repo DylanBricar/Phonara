@@ -143,8 +143,18 @@ function App() {
     };
   }, []);
 
+  // A language change gives a new `t`; it must not repeat an old error.
+  const announcedErrorRef = useRef(settingError);
   useEffect(() => {
-    if (settingError) toast.error(t("errors.settingSaveFailed"));
+    if (settingError === announcedErrorRef.current) return;
+    announcedErrorRef.current = settingError;
+    if (!settingError) return;
+    toast.error(
+      t("errors.settingSaveFailed"),
+      settingError.message.includes("shortcut-in-use")
+        ? { description: t("settings.general.shortcut.errors.inUse") }
+        : undefined,
+    );
   }, [settingError, t]);
 
   // Listen for recording errors from the backend and show a toast

@@ -69,6 +69,53 @@ test.describe("shortcut field", () => {
     });
   }
 
+  test("moves the capture from one field to the next", async ({ page }) => {
+    await mockTauri(page);
+    await page.goto("/");
+    await transcribeShortcut(page).click();
+    await expect(transcribeShortcut(page)).toHaveAttribute(
+      "data-keyboard-capture",
+      "true",
+    );
+    const next = page.getByRole("button", { name: /^Show History:/ });
+    await next.click();
+    await expect(next).toHaveAttribute("data-keyboard-capture", "true");
+
+    // Resuming after the second suspension would let the keys act for real.
+    const order = await page.evaluate(() =>
+      window.tauriMock.calls
+        .map((call) => call.command)
+        .filter((name) => /^(suspend|resume)_all_bindings$/.test(name)),
+    );
+    expect(order).toEqual([
+      "suspend_all_bindings",
+      "resume_all_bindings",
+      "suspend_all_bindings",
+    ]);
+    await expect(transcribeShortcut(page)).not.toHaveAttribute(
+      "data-keyboard-capture",
+      "true",
+    );
+  });
+
+  test("shows an empty shortcut again when its new keys are refused", async ({
+    page,
+  }) => {
+    await mockTauri(page, { failures: { change_binding: "shortcut-in-use" } });
+    await page.goto("/");
+    const field = page.getByRole("button", { name: /^Show History:/ });
+    const emptyName = await field.getAttribute("aria-label");
+    const emptyText = await field.textContent();
+    await field.click();
+    await expect(field).toHaveAttribute("data-keyboard-capture", "true");
+    await page.keyboard.press("F6");
+    await expect(
+      page.getByText("This shortcut is already used for another action."),
+    ).toBeVisible();
+    await expect(field).toHaveText(emptyText ?? "");
+    expect(await field.getAttribute("aria-label")).toBe(emptyName);
+  });
+
   test("says when another action already uses the keys", async ({ page }) => {
     await mockTauri(page, {
       answers: {

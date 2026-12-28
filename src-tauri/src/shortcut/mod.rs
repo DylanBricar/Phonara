@@ -1224,6 +1224,20 @@ pub fn change_auto_submit_key_setting(app: AppHandle, key: String) -> Result<(),
 #[tauri::command]
 #[specta::specta]
 pub fn change_post_process_enabled_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    if enabled {
+        // Its keys may have been given to another action while it was off.
+        let settings = settings::get_settings(&app);
+        let id = "transcribe_with_post_process";
+        let taken = settings
+            .bindings
+            .get(id)
+            .and_then(|binding| conflicting_binding(&settings, id, &binding.current_binding));
+        if let Some(other) = taken {
+            warn!("Post-processing not enabled: its shortcut is used by '{other}'");
+            return Err(SHORTCUT_IN_USE_ERROR.to_string());
+        }
+    }
+
     let binding = settings::update_settings(&app, |settings| {
         settings.post_process_enabled = enabled;
         settings

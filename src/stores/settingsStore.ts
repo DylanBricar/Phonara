@@ -40,7 +40,7 @@ const waitingValues = new Map<string, unknown>();
 
 const reportSettingError = (key: string, message: string, error: unknown) => {
   console.error(message, error);
-  useSettingsStore.setState({ settingError: { key } });
+  useSettingsStore.setState({ settingError: { key, message: String(error) } });
 };
 
 export const useSettingsStore = create<SettingsStore>()(
@@ -305,7 +305,7 @@ export const useSettingsStore = create<SettingsStore>()(
           throw new Error(result.data.error || "Failed to update binding");
         }
       } catch (error) {
-        if (originalBinding && get().settings) {
+        if (originalBinding !== undefined && get().settings) {
           set((state) => ({
             settings: state.settings
               ? {
