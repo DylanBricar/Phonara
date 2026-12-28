@@ -17,7 +17,7 @@ const PhonaraTextLogo = ({
         width,
       }}
     >
-      <span className="text-logo-primary">PHONARA</span>
+      <span className="text-accent-text">PHONARA</span>
     </div>
   );
 };

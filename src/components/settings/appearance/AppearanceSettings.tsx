@@ -34,11 +34,12 @@ export const AppearanceSettings: React.FC = () => {
   );
 
   useEffect(() => {
-    commands.getSystemAccentColor().then((color) => {
-      if (color) {
-        setSystemAccentColor(color);
-      }
-    });
+    commands.getSystemAccentColor().then(
+      (color) => {
+        if (color) setSystemAccentColor(color);
+      },
+      (error) => console.warn("Failed to read the system accent:", error),
+    );
   }, []);
 
   const currentTheme = settings?.theme_mode ?? "system";
@@ -57,10 +58,12 @@ export const AppearanceSettings: React.FC = () => {
             {THEME_MODES.map((mode) => (
               <button
                 key={mode}
+                type="button"
+                aria-pressed={currentTheme === mode}
                 onClick={() => updateSetting("theme_mode", mode)}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
                   currentTheme === mode
-                    ? "bg-logo-primary text-white"
+                    ? "bg-background-ui text-white"
                     : "hover:bg-mid-gray/20"
                 }`}
               >
@@ -86,6 +89,9 @@ export const AppearanceSettings: React.FC = () => {
               return (
                 <button
                   key={color.id}
+                  type="button"
+                  aria-label={t(`settings.appearance.accentColor.${color.id}`)}
+                  aria-pressed={isActive}
                   onClick={() => updateSetting("accent_color", color.id)}
                   className={`relative w-7 h-7 rounded-full transition-all ${
                     isActive ? "" : "hover:scale-110"
@@ -99,7 +105,7 @@ export const AppearanceSettings: React.FC = () => {
                   title={t(`settings.appearance.accentColor.${color.id}`)}
                 >
                   {color.id === "system" && (
-                    <span className="absolute inset-0 flex items-center justify-center text-white text-[10px] font-bold">
+                    <span className="absolute inset-0 flex items-center justify-center text-white text-xs font-bold">
                       A
                     </span>
                   )}

@@ -8,22 +8,24 @@
   --light-color-background: #fbfbfb;
   --light-color-logo-primary: #5b9bf5;
   --light-color-logo-stroke: #1e3a5f;
+  --light-color-accent-text: #3f6ba9;
 
   --dark-color-text: #fbfbfb;
   --dark-color-background: #2c2b29;
   --dark-color-logo-primary: #6aa3f7;
   --dark-color-logo-stroke: #b8d4fc;
+  --dark-color-accent-text: #6aa3f7;
 
   /* Semantic status colors. First used by SecureInputWarning; intended to
      replace the ad-hoc yellow-500/red-500 usages (e.g. ui/Alert.tsx) over
      time so status styling is themeable from one place. */
-  --light-color-warning: #d97706;
+  --light-color-warning: #b45309;
   --light-color-error: #dc2626;
   --dark-color-warning: #fbbf24;
   --dark-color-error: #f87171;
 
   /* Tokens that do not change between light and dark */
-  --color-background-ui: #4a7fd4;
+  --color-background-ui: #4472bf;
   --color-text-stroke: #f6f6f6;
   --color-mid-gray: #808080;
 
@@ -33,6 +35,7 @@
   --color-background: var(--light-color-background);
   --color-logo-primary: var(--light-color-logo-primary);
   --color-logo-stroke: var(--light-color-logo-stroke);
+  --color-accent-text: var(--light-color-accent-text);
   --color-warning: var(--light-color-warning);
   --color-error: var(--light-color-error);
 }
@@ -43,6 +46,7 @@
     --color-background: var(--dark-color-background);
     --color-logo-primary: var(--dark-color-logo-primary);
     --color-logo-stroke: var(--dark-color-logo-stroke);
+    --color-accent-text: var(--dark-color-accent-text);
     --color-warning: var(--dark-color-warning);
     --color-error: var(--dark-color-error);
   }
@@ -63,6 +67,7 @@
   --color-background: var(--light-color-background);
   --color-logo-primary: var(--light-color-logo-primary);
   --color-logo-stroke: var(--light-color-logo-stroke);
+  --color-accent-text: var(--light-color-accent-text);
   --color-warning: var(--light-color-warning);
   --color-error: var(--light-color-error);
 }
@@ -72,21 +77,7 @@
   --color-background: var(--dark-color-background);
   --color-logo-primary: var(--dark-color-logo-primary);
   --color-logo-stroke: var(--dark-color-logo-stroke);
+  --color-accent-text: var(--dark-color-accent-text);
   --color-warning: var(--dark-color-warning);
   --color-error: var(--dark-color-error);
-}
-
-/* Phonara's appearance controls predate the upstream data-theme setting. */
-:root.light {
-  --color-text: var(--light-color-text);
-  --color-background: var(--light-color-background);
-  --color-logo-primary: var(--light-color-logo-primary);
-  --color-logo-stroke: var(--light-color-logo-stroke);
-}
-
-:root.dark {
-  --color-text: var(--dark-color-text);
-  --color-background: var(--dark-color-background);
-  --color-logo-primary: var(--dark-color-logo-primary);
-  --color-logo-stroke: var(--dark-color-logo-stroke);
 }
