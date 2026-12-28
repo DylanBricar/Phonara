@@ -2,7 +2,8 @@
   description = "Phonara - A free, open source, and extensible speech-to-text application";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # bun2nix also evaluates x86_64-darwin, which nixpkgs 26.11 dropped.
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
 
     # bun2nix: generates per-package Nix fetchurl expressions from bun.lock,
     # replacing the old FOD approach where a single hash covered the entire
