@@ -1,11 +1,15 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { Dropdown } from "../ui/Dropdown";
+import { ResetButton } from "../ui/ResetButton";
 import { SettingContainer } from "../ui/SettingContainer";
+import { Slider } from "../ui/Slider";
 import { useSettings } from "../../hooks/useSettings";
 import { commands } from "@/bindings";
 import type { OverlayPosition, OverlayStyle } from "@/bindings";
 import { OVERLAY_LIMITS } from "@/overlay/presentation";
+
+const formatPixels = (value: number) => `${value}px`;
 
 interface ShowOverlayProps {
   descriptionMode?: "inline" | "tooltip";
@@ -120,6 +124,7 @@ export const ShowOverlay: React.FC<ShowOverlayProps> = React.memo(
               <div className="flex items-center gap-2">
                 <input
                   type="color"
+                  aria-label={t("settings.advanced.overlay.borderColor.label")}
                   value={borderColor || "#ffffff"}
                   onChange={(e) =>
                     updateSetting("overlay_border_color", e.target.value)
@@ -127,12 +132,9 @@ export const ShowOverlay: React.FC<ShowOverlayProps> = React.memo(
                   className="w-8 h-8 rounded cursor-pointer border border-mid-gray/40"
                 />
                 {borderColor && (
-                  <button
+                  <ResetButton
                     onClick={() => updateSetting("overlay_border_color", null)}
-                    className="text-xs text-mid-gray hover:text-text"
-                  >
-                    {t("common.reset")}
-                  </button>
+                  />
                 )}
               </div>
             </SettingContainer>
@@ -147,6 +149,9 @@ export const ShowOverlay: React.FC<ShowOverlayProps> = React.memo(
               <div className="flex items-center gap-2">
                 <input
                   type="color"
+                  aria-label={t(
+                    "settings.advanced.overlay.backgroundColor.label",
+                  )}
                   value={backgroundColor || "#1a1a1a"}
                   onChange={(e) =>
                     updateSetting("overlay_background_color", e.target.value)
@@ -154,187 +159,78 @@ export const ShowOverlay: React.FC<ShowOverlayProps> = React.memo(
                   className="w-8 h-8 rounded cursor-pointer border border-mid-gray/40"
                 />
                 {backgroundColor && (
-                  <button
+                  <ResetButton
                     onClick={() =>
                       updateSetting("overlay_background_color", null)
                     }
-                    className="text-xs text-mid-gray hover:text-text"
-                  >
-                    {t("common.reset")}
-                  </button>
+                  />
                 )}
               </div>
             </SettingContainer>
-            <SettingContainer
-              title={t("settings.advanced.overlay.borderWidth.label")}
+            <Slider
+              label={t("settings.advanced.overlay.borderWidth.label")}
               description={t(
                 "settings.advanced.overlay.borderWidth.description",
               )}
               descriptionMode={descriptionMode}
               grouped={grouped}
-              layout="horizontal"
-            >
-              <div className="flex items-center gap-2 w-full">
-                <div className="flex-grow">
-                  <div className="flex items-center space-x-1 h-6">
-                    <input
-                      type="range"
-                      min={0}
-                      max={OVERLAY_LIMITS.borderWidth.max}
-                      step={1}
-                      value={borderWidth}
-                      onChange={(e) =>
-                        updateSetting(
-                          "overlay_border_width",
-                          Math.round(parseFloat(e.target.value)),
-                        )
-                      }
-                      className="flex-grow h-2 rounded-lg appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-logo-primary"
-                      style={{
-                        background: `linear-gradient(to right, var(--color-background-ui) ${
-                          (borderWidth / OVERLAY_LIMITS.borderWidth.max) * 100
-                        }%, rgba(128, 128, 128, 0.2) ${
-                          (borderWidth / OVERLAY_LIMITS.borderWidth.max) * 100
-                        }%)`,
-                      }}
-                    />
-                    {/* eslint-disable i18next/no-literal-string */}
-                    <span className="text-sm font-medium text-text/90 min-w-10 text-end">
-                      {borderWidth}px
-                    </span>
-                    {/* eslint-enable i18next/no-literal-string */}
-                  </div>
-                </div>
-                {borderWidth !== 1 && (
-                  <button
-                    onClick={() => updateSetting("overlay_border_width", 1)}
-                    className="text-xs text-mid-gray hover:text-text"
-                  >
-                    {t("common.reset")}
-                  </button>
-                )}
-              </div>
-            </SettingContainer>
+              min={0}
+              max={OVERLAY_LIMITS.borderWidth.max}
+              step={1}
+              value={borderWidth}
+              onChange={(value) =>
+                updateSetting("overlay_border_width", Math.round(value))
+              }
+              formatValue={formatPixels}
+              onReset={() =>
+                updateSetting(
+                  "overlay_border_width",
+                  OVERLAY_LIMITS.borderWidth.default,
+                )
+              }
+            />
             {selectedStyle === "live" && (
-              <SettingContainer
-                title={t("settings.advanced.overlay.width.label")}
+              <Slider
+                label={t("settings.advanced.overlay.width.label")}
                 description={t("settings.advanced.overlay.width.description")}
                 descriptionMode={descriptionMode}
                 grouped={grouped}
-                layout="horizontal"
-              >
-                <div className="flex items-center gap-2 w-full">
-                  <div className="flex-grow">
-                    <div className="flex items-center space-x-1 h-6">
-                      <input
-                        type="range"
-                        min={OVERLAY_LIMITS.liveWidth.min}
-                        max={OVERLAY_LIMITS.liveWidth.max}
-                        step={10}
-                        value={customWidth}
-                        onChange={(e) =>
-                          updateSetting(
-                            "overlay_custom_width",
-                            Math.round(parseFloat(e.target.value)),
-                          )
-                        }
-                        className="flex-grow h-2 rounded-lg appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-logo-primary"
-                        style={{
-                          background: `linear-gradient(to right, var(--color-background-ui) ${
-                            ((customWidth - OVERLAY_LIMITS.liveWidth.min) /
-                              (OVERLAY_LIMITS.liveWidth.max -
-                                OVERLAY_LIMITS.liveWidth.min)) *
-                            100
-                          }%, rgba(128, 128, 128, 0.2) ${
-                            ((customWidth - OVERLAY_LIMITS.liveWidth.min) /
-                              (OVERLAY_LIMITS.liveWidth.max -
-                                OVERLAY_LIMITS.liveWidth.min)) *
-                            100
-                          }%)`,
-                        }}
-                      />
-                      {/* eslint-disable i18next/no-literal-string */}
-                      <span className="text-sm font-medium text-text/90 min-w-10 text-end">
-                        {customWidth}px
-                      </span>
-                      {/* eslint-enable i18next/no-literal-string */}
-                    </div>
-                  </div>
-                  {customWidth !== OVERLAY_LIMITS.liveWidth.default && (
-                    <button
-                      onClick={() =>
-                        updateSetting(
-                          "overlay_custom_width",
-                          OVERLAY_LIMITS.liveWidth.default,
-                        )
-                      }
-                      className="text-xs text-mid-gray hover:text-text"
-                    >
-                      {t("common.reset")}
-                    </button>
-                  )}
-                </div>
-              </SettingContainer>
+                min={OVERLAY_LIMITS.liveWidth.min}
+                max={OVERLAY_LIMITS.liveWidth.max}
+                step={10}
+                value={customWidth}
+                onChange={(value) =>
+                  updateSetting("overlay_custom_width", Math.round(value))
+                }
+                formatValue={formatPixels}
+                onReset={() =>
+                  updateSetting(
+                    "overlay_custom_width",
+                    OVERLAY_LIMITS.liveWidth.default,
+                  )
+                }
+              />
             )}
-            <SettingContainer
-              title={t("settings.advanced.overlay.height.label")}
+            <Slider
+              label={t("settings.advanced.overlay.height.label")}
               description={t("settings.advanced.overlay.height.description")}
               descriptionMode={descriptionMode}
               grouped={grouped}
-              layout="horizontal"
-            >
-              <div className="flex items-center gap-2 w-full">
-                <div className="flex-grow">
-                  <div className="flex items-center space-x-1 h-6">
-                    <input
-                      type="range"
-                      min={OVERLAY_LIMITS.controlHeight.min}
-                      max={OVERLAY_LIMITS.controlHeight.max}
-                      step={2}
-                      value={customHeight}
-                      onChange={(e) =>
-                        updateSetting(
-                          "overlay_custom_height",
-                          Math.round(parseFloat(e.target.value)),
-                        )
-                      }
-                      className="flex-grow h-2 rounded-lg appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-logo-primary"
-                      style={{
-                        background: `linear-gradient(to right, var(--color-background-ui) ${
-                          ((customHeight - OVERLAY_LIMITS.controlHeight.min) /
-                            (OVERLAY_LIMITS.controlHeight.max -
-                              OVERLAY_LIMITS.controlHeight.min)) *
-                          100
-                        }%, rgba(128, 128, 128, 0.2) ${
-                          ((customHeight - OVERLAY_LIMITS.controlHeight.min) /
-                            (OVERLAY_LIMITS.controlHeight.max -
-                              OVERLAY_LIMITS.controlHeight.min)) *
-                          100
-                        }%)`,
-                      }}
-                    />
-                    {/* eslint-disable i18next/no-literal-string */}
-                    <span className="text-sm font-medium text-text/90 min-w-10 text-end">
-                      {customHeight}px
-                    </span>
-                    {/* eslint-enable i18next/no-literal-string */}
-                  </div>
-                </div>
-                {customHeight !== OVERLAY_LIMITS.controlHeight.default && (
-                  <button
-                    onClick={() =>
-                      updateSetting(
-                        "overlay_custom_height",
-                        OVERLAY_LIMITS.controlHeight.default,
-                      )
-                    }
-                    className="text-xs text-mid-gray hover:text-text"
-                  >
-                    {t("common.reset")}
-                  </button>
-                )}
-              </div>
-            </SettingContainer>
+              min={OVERLAY_LIMITS.controlHeight.min}
+              max={OVERLAY_LIMITS.controlHeight.max}
+              step={2}
+              value={customHeight}
+              onChange={(value) =>
+                updateSetting("overlay_custom_height", Math.round(value))
+              }
+              formatValue={formatPixels}
+              onReset={() =>
+                updateSetting(
+                  "overlay_custom_height",
+                  OVERLAY_LIMITS.controlHeight.default,
+                )
+              }
+            />
             <SettingContainer
               title={t("settings.advanced.overlay.preview.label")}
               description={t("settings.advanced.overlay.preview.description")}
@@ -343,7 +239,7 @@ export const ShowOverlay: React.FC<ShowOverlayProps> = React.memo(
             >
               <button
                 onClick={() => commands.previewOverlaySettings()}
-                className="px-3 py-1.5 text-xs font-medium rounded-md bg-logo-primary/80 hover:bg-logo-primary text-white transition-colors"
+                className="px-3 py-1.5 text-xs font-medium rounded-md bg-background-ui hover:bg-background-ui/80 text-white transition-colors"
               >
                 {t("settings.advanced.overlay.preview.button")}
               </button>

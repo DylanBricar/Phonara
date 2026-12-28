@@ -88,6 +88,22 @@ interface SidebarProps {
   onSectionChange: (section: SidebarSection) => void;
 }
 
+const TAB_STEPS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
+
+/** Arrow keys open the neighbouring section, as in any list of tabs. */
+const moveTabFocus = (event: React.KeyboardEvent<HTMLDivElement>) => {
+  const step = TAB_STEPS[event.key];
+  if (!step) return;
+  const tabs = Array.from(
+    event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]'),
+  );
+  const current = tabs.indexOf(event.target as HTMLElement);
+  const next = tabs[(current + step + tabs.length) % tabs.length];
+  event.preventDefault();
+  next.focus();
+  next.click();
+};
+
 export const Sidebar: React.FC<SidebarProps> = ({
   activeSection,
   onSectionChange,
@@ -114,6 +130,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div
         className="flex flex-col w-full items-center gap-1 pt-2 border-t border-mid-gray/20"
         role="tablist"
+        aria-orientation="vertical"
+        onKeyDown={moveTabFocus}
       >
         {availableSections.map((section) => {
           const Icon = section.icon;
@@ -122,11 +140,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
           return (
             <button
               key={section.id}
+              type="button"
               role="tab"
               aria-selected={isActive}
+              tabIndex={isActive ? 0 : -1}
               className={`flex gap-2 items-center p-2 w-full rounded-lg cursor-pointer transition-colors ${
                 isActive
-                  ? "bg-logo-primary/80"
+                  ? "bg-background-ui text-white"
                   : "hover:bg-mid-gray/20 hover:opacity-100 opacity-85"
               }`}
               onClick={() => onSectionChange(section.id)}
@@ -145,7 +165,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {platform() === "linux" && (
         <button
           type="button"
-          className="mt-auto mb-2 flex gap-2 items-center p-2 w-full text-left rounded-lg cursor-pointer transition-colors hover:bg-mid-gray/20 hover:opacity-100 opacity-85 focus-visible:bg-logo-primary/80 focus-visible:opacity-100 focus-visible:outline-none"
+          className="mt-auto mb-2 flex gap-2 items-center p-2 w-full text-start rounded-lg cursor-pointer transition-colors hover:bg-mid-gray/20 hover:opacity-100 opacity-85 focus-visible:bg-logo-primary/80 focus-visible:opacity-100 focus-visible:outline-none"
           title={t("common.close")}
           onClick={() => {
             commands.hideMainWindowCommand().catch((error) => {

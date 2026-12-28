@@ -172,8 +172,7 @@
       "languageCount": "{{total}} שפות",
       "languageOnly": "{{language}} בלבד",
       "translation": "יכול לתרגם לאנגלית",
-      "translate": "תרגם לאנגלית",
-      "streaming": "מציג תמלול חי תוך כדי דיבור"
+      "translate": "תרגם לאנגלית"
     },
     "statusCheckFailed": "Failed to check model status",
     "loadFailed": "Failed to load model",
@@ -182,7 +181,6 @@
   "settings": {
     "modelSettings": {
       "title": "הגדרות עבור {{model}}",
-      "noSettingsNeeded": "המודל הזה עובד אוטומטית ולא דורש הגדרה נוספת.",
       "gpuAcceleration": {
         "label": "GPU Acceleration",
         "description": "Use your graphics card for faster transcription. Disable this if you experience issues (e.g. garbled output on some AMD GPUs due to a Vulkan driver bug). CPU mode is slower but more reliable."
@@ -228,13 +226,17 @@
           "copy_latest_history": {
             "name": "Copy Latest History",
             "description": "Copies the latest transcription entry to your clipboard."
+          },
+          "pause": {
+            "name": "קיצור השהיה",
+            "description": "משהה או ממשיך את ההקלטה הנוכחית."
           }
         },
         "errors": {
-          "restore": "שחזור קיצור הדרך המקורי נכשל",
           "set": "הגדרת קיצור הדרך נכשלה: {{error}}",
-          "reset": "איפוס קיצור הדרך לערך המקורי נכשל"
-        }
+          "inUse": "קיצור זה כבר משמש לפעולה אחרת."
+        },
+        "captureHint": "הקישו את הקיצור החדש. לחצו במקום אחר לביטול."
       },
       "language": {
         "title": "שפה",
@@ -242,10 +244,6 @@
         "searchPlaceholder": "חפש שפות...",
         "noResults": "לא נמצאו שפות",
         "auto": "אוטומטי"
-      },
-      "pushToTalk": {
-        "label": "לחץ כדי לדבר",
-        "description": "החזק כדי להקליט, שחרר כדי לעצור"
       },
       "transcribeFile": {
         "title": "Transcribe File",
@@ -286,20 +284,15 @@
       },
       "yourModels": "מודלים שהורדו",
       "availableModels": "זמינים להורדה",
-      "downloaded": "Downloaded",
-      "available": "Available to Download",
       "deleteConfirm": "האם למחוק את {{modelName}}? יהיה צורך להוריד אותו שוב כדי להשתמש בו.",
       "deleteActiveConfirm": "{{modelName}} הוא המודל הפעיל שלך כרגע. מחיקה שלו תעצור את התמלול עד שתבחר מודל חדש. להמשיך?",
       "deleteTitle": "מחיקת מודל",
       "filters": {
-        "allLanguages": "כל השפות",
-        "streaming": "סינון דגמים התומכים בתמלול חי",
-        "translation": "סינון דגמים התומכים בתרגום לאנגלית"
+        "allLanguages": "כל השפות"
       },
       "searchPlaceholder": "Search models...",
       "noModelsMatch": "אין מודלים שמתאימים לסינון הזה.",
       "processingModels": {
-        "title": "Processing Models",
         "description": "Save LLM models for use in post-processing actions.",
         "noModels": "No processing models saved yet. Add one to use in your actions.",
         "addModel": "Add Processing Model",
@@ -311,18 +304,18 @@
         "save": "Save",
         "cancel": "Cancel",
         "fetchModels": "Fetch models",
-        "alreadySaved": "This model is already saved."
+        "fetchError": "לא ניתן היה לקבל את רשימת המודלים.",
+        "saveError": "לא ניתן היה לעדכן את המודלים השמורים."
       },
       "rescan": {
         "label": "סריקה מחדש",
         "tooltip": "סריקה מחדש לאיתור מודלים שנוספו לתיקיית המודלים או למטמון של Hugging Face מחוץ ל-Phonara"
-      }
+      },
+      "deleteError": "לא ניתן היה למחוק את המודל."
     },
     "sound": {
       "title": "שמע",
       "microphone": {
-        "title": "מיקרופון",
-        "description": "בחר את המיקרופון המועדף עליך",
         "placeholder": "בחר מיקרופון...",
         "loading": "טוען...",
         "priority": {
@@ -398,8 +391,7 @@
         "output": "פלט",
         "transcription": "תמלול",
         "history": "היסטוריה",
-        "experimental": "ניסיוני",
-        "cloudModels": "Cloud Models"
+        "experimental": "ניסיוני"
       },
       "experimentalToggle": {
         "label": "תכונות ניסיוניות",
@@ -435,17 +427,6 @@
         "description": "הצג את האייקון של Phonara במגש המערכת."
       },
       "overlay": {
-        "title": "מיקום שכבת המשוב",
-        "description": "הצג שכבת משוב חזותית בזמן הקלטה ותמלול. בלינוקס מומלץ לבחור 'ללא'.",
-        "options": {
-          "none": "ללא",
-          "bottom": "למטה",
-          "top": "למעלה"
-        },
-        "highVisibility": {
-          "label": "High Visibility Overlay",
-          "description": "Add a red border to the recording overlay for better visibility."
-        },
         "borderColor": {
           "label": "Border Color",
           "description": "Custom border color for the recording overlay."
@@ -574,17 +555,7 @@
         "warningNonWhisper": "This prompt only applies to Whisper models. Your current model uses a different engine.",
         "warningAutoLanguage": "With auto language detection, the prompt may not match the detected language.",
         "presets": "Language presets",
-        "presetNone": "None",
-        "presetEnglish": "English",
-        "presetSpanish": "Spanish",
-        "presetFrench": "French",
-        "presetGerman": "German",
-        "presetPortuguese": "Portuguese",
-        "presetItalian": "Italian",
-        "presetRussian": "Russian",
-        "presetJapanese": "Japanese",
-        "presetChineseSimplified": "Chinese (Simplified)",
-        "presetChineseTraditional": "Chinese (Traditional)"
+        "presetNone": "None"
       },
       "voiceActivityDetection": {
         "title": "זיהוי פעילות קולית",
@@ -608,7 +579,6 @@
         "title": "קיצור מקשים"
       },
       "api": {
-        "title": "API (תואם OpenAI)",
         "provider": {
           "title": "ספק",
           "description": "בחר ספק שתואם ל-OpenAI."
@@ -672,20 +642,16 @@
           "title": "פרומפט נבחר",
           "description": "בחר תבנית לשיפור התמלול או צור חדשה. השתמש ב-${output} בתוך טקסט הפרומפט כדי להפנות לתמלול שנקלט."
         },
-        "noPrompts": "אין פרומפטים זמינים",
-        "selectPrompt": "בחר פרומפט",
         "createNew": "צור פרומפט חדש",
         "promptLabel": "שם הפרומפט",
         "promptLabelPlaceholder": "הזן שם לפרומפט",
         "promptInstructions": "הוראות לפרומפט",
         "promptInstructionsPlaceholder": "כתוב את ההוראות שירוצו אחרי התמלול. לדוגמה: שפר דקדוק ובהירות עבור הטקסט הבא: ${output}",
-        "promptTip": "טיפ: השתמש ב-<code>${output}</code> כדי להכניס את הטקסט המתומלל לפרומפט שלך.",
         "updatePrompt": "עדכן פרומפט",
         "deletePrompt": "מחק פרומפט",
         "createPrompt": "צור פרומפט",
-        "cancel": "ביטול",
-        "selectToEdit": "בחר פרומפט למעלה כדי לצפות בפרטים שלו ולערוך אותם.",
-        "createFirst": "לחץ על 'צור פרומפט חדש' למעלה כדי ליצור את פרומפט העיבוד הראשון שלך."
+        "deleteConfirm": "למחוק לצמיתות את ההנחיה \"{{name}}\"?",
+        "saveError": "לא ניתן היה לשמור את ההנחיות."
       },
       "title": "Post Processing"
     },
@@ -699,54 +665,13 @@
       "unsave": "הסר משמורים",
       "delete": "מחק רשומה",
       "deleteError": "מחיקת הרשומה נכשלה. נסה שוב.",
-      "reprocess": "Reprocess with different model",
-      "reprocessing": "Reprocessing...",
-      "selectModel": "Select model",
-      "originalTranscript": "Original",
-      "postProcessed": "Post-processed",
-      "action": "Action {{key}}",
       "retranscribe": "תמלל מחדש",
       "retranscribeError": "תמלול מחדש נכשל. נסה שוב.",
       "transcribing": "מתמלל...",
-      "transcriptionFailed": "התמלול נכשל. אפשר לתמלל מחדש באמצעות אייקון הניסיון החוזר."
-    },
-    "gemini": {
-      "title": "Gemini API",
-      "description": "Use Google's Gemini API for cloud-based transcription. Requires an API key.",
-      "apiKey": "API Key",
-      "apiKeyPlaceholder": "Enter your Gemini API key",
-      "model": "Model",
-      "modelDescription": "Select which Gemini model to use for transcription",
-      "apiKeyRequired": "API Key Required",
-      "apiKeyRequiredDescription": "Enter your Google Gemini API key to use cloud transcription.",
-      "selectModel": "Gemini Model",
-      "models": {
-        "gemini-2.0-flash": "Gemini 2.0 Flash (Free: 1500 req/day)",
-        "gemini-2.0-flash-lite": "Gemini 2.0 Flash Lite (Free: 1500 req/day)",
-        "gemini-2.5-flash": "Gemini 2.5 Flash (Free: 20 req/day)",
-        "gemini-2.5-pro": "Gemini 2.5 Pro (Free: 25 req/day)",
-        "gemini-1.5-flash": "Gemini 1.5 Flash (Free: 1500 req/day)"
-      },
-      "save": "Save",
-      "cancel": "Cancel"
-    },
-    "openai": {
-      "title": "OpenAI API",
-      "description": "Use OpenAI's API for cloud-based transcription. Requires an API key.",
-      "apiKey": "API Key",
-      "apiKeyPlaceholder": "Enter your OpenAI API key",
-      "model": "Model",
-      "modelDescription": "Select which OpenAI model to use for transcription",
-      "apiKeyRequired": "API Key Required",
-      "apiKeyRequiredDescription": "Enter your OpenAI API key to use cloud transcription (paid: ~$0.003/min).",
-      "selectModel": "OpenAI Model",
-      "models": {
-        "gpt-4o-mini-transcribe": "GPT-4o Mini Transcribe (cheapest, ~$0.003/min)",
-        "gpt-4o-transcribe": "GPT-4o Transcribe (best quality, ~$0.006/min)",
-        "whisper-1": "Whisper-1 (legacy, ~$0.006/min)"
-      },
-      "save": "Save",
-      "cancel": "Cancel"
+      "transcriptionFailed": "התמלול נכשל. אפשר לתמלל מחדש באמצעות אייקון הניסיון החוזר.",
+      "deleteConfirm": "למחוק לצמיתות את ההכתבה הזו ואת ההקלטה שלה?",
+      "loadError": "לא ניתן היה לטעון את ההיסטוריה.",
+      "openFolderError": "לא ניתן היה לפתוח את תיקיית ההקלטות."
     },
     "debug": {
       "title": "ניפוי שגיאות",
@@ -792,7 +717,8 @@
       "historyLimit": {
         "title": "מגבלת היסטוריה",
         "description": "המספר המרבי של רשומות היסטוריה לשמירה",
-        "entries": "רשומות"
+        "entries": "רשומות",
+        "lowerConfirm": "הכתבות ישנות מעבר למגבלה זו יימחקו לצמיתות בהקלטה הבאה. הכתבות שנשמרו יישארו."
       },
       "recordingRetention": {
         "title": "מחיקה אוטומטית של הקלטות",
@@ -802,7 +728,8 @@
         "days3": "אחרי 3 ימים",
         "weeks2": "אחרי שבועיים",
         "months3": "אחרי 3 חודשים",
-        "placeholder": "בחר משך שמירה..."
+        "placeholder": "בחר משך שמירה...",
+        "confirm": "הכתבות שאינן עומדות בכלל זה יימחקו לצמיתות בהקלטה הבאה. הכתבות שנשמרו יישארו."
       },
       "recordingsDirectory": {
         "title": "Recordings Directory",
@@ -837,11 +764,6 @@
         "title": "מימוש מקלדת",
         "description": "בחר את מנגנון קיצורי המקלדת.",
         "bindingsReset": "קיצורי המקלדת לא היו תואמים ואופסו לברירות המחדל"
-      },
-      "paths": {
-        "appData": "נתוני אפליקציה:",
-        "models": "מודלים:",
-        "settings": "הגדרות:"
       },
       "pasteDelay": {
         "title": "השהיית הדבקה (לפני)",
@@ -928,7 +850,8 @@
         "export": "Export",
         "import": "Import",
         "exportSuccess": "Settings exported successfully",
-        "importSuccess": "Settings imported successfully"
+        "importSuccess": "Settings imported successfully",
+        "error": "לא ניתן היה להעביר את ההגדרות"
       },
       "sourceCode": {
         "title": "קוד מקור",
@@ -942,20 +865,12 @@
       },
       "acknowledgments": {
         "title": "תודות",
-        "whisper": {
-          "title": "Whisper.cpp",
-          "description": "High-performance inference of OpenAI's Whisper automatic speech recognition model",
-          "details": "Phonara uses Whisper.cpp for fast, local speech-to-text processing. Thanks to the amazing work by Georgi Gerganov and contributors."
-        },
         "ggml": {
           "title": "ggml",
           "description": "הסקה מהירה לביצועים גבוהים עבור מודל זיהוי הדיבור Whisper של OpenAI",
           "details": "Phonara משתמש ב-ggml לתמלול מהיר ומקומי. תודה לעבודה המדהימה של Georgi Gerganov וכל התורמים."
         }
       }
-    },
-    "postprocessing": {
-      "title": "Post Processing"
     }
   },
   "footer": {
@@ -974,7 +889,8 @@
     "restartFailed": "Update installed, but restart failed",
     "updateInstallFailed": "Failed to install update",
     "portableUpdateBrowseMessage": "התקנות ניידות אינן מתעדכנות אוטומטית. הורד את הגרסה האחרונה המתאימה למערכת שלך מ-GitHub Releases והתקן אותה לאותה תיקייה — תיקיית Data/ (הגדרות, מודלים, הקלטות) נשמרת במקומה.",
-    "portableUpdateBrowseButton": "פתח את GitHub Releases"
+    "portableUpdateBrowseButton": "פתח את GitHub Releases",
+    "restart": "הפעלה מחדש לעדכון"
   },
   "whatsNew": {
     "title": "New in Phonara v{{version}}"
@@ -986,22 +902,19 @@
     "close": "סגור",
     "open": "פתח",
     "default": "ברירת מחדל",
-    "enabled": "פעיל",
-    "disabled": "כבוי",
-    "on": "פועל",
-    "off": "כבוי",
-    "yes": "כן",
-    "no": "לא",
     "noOptionsFound": "לא נמצאו אפשרויות",
     "clear": "Clear",
     "reset": "Reset",
-    "copy": "העתק"
+    "copy": "העתק",
+    "moreInformation": "מידע נוסף",
+    "selectOption": "בחרו אפשרות…",
+    "retry": "ניסיון חוזר",
+    "play": "ניגון",
+    "pause": "השהיה"
   },
   "accessibility": {
-    "permissionsRequired": "נדרשות הרשאות נגישות",
     "permissionsDescription": "Phonara צריך הרשאות נגישות כדי להקליד את הטקסט המתומלל.",
-    "openSettings": "פתח את הגדרות המערכת",
-    "dismiss": "סגור"
+    "openSettings": "פתח את הגדרות המערכת"
   },
   "errors": {
     "loadDirectory": "שגיאה בטעינת תיקייה: {{error}}",
@@ -1021,32 +934,20 @@
     "pasteFailed": "לא ניתן היה להדביק את הטקסט ביישום הפעיל.",
     "transcriptionFailedTitle": "התמלול נכשל",
     "microphoneDisconnectedTitle": "Microphone disconnected",
-    "microphoneDisconnected": "Dictation was interrupted. Phonara keeps the audio already captured and will try to transcribe it. The next available microphone will be used for your next dictation."
-  },
-  "appLanguage": {
-    "title": "שפת האפליקציה",
-    "description": "שנה את שפת הממשק של Phonara"
+    "microphoneDisconnected": "Dictation was interrupted. Phonara keeps the audio already captured and will try to transcribe it. The next available microphone will be used for your next dictation.",
+    "unknown": "שגיאה לא ידועה",
+    "settingSaveFailed": "לא ניתן היה לשמור את ההגדרה. הערך הקודם שוחזר."
   },
   "overlay": {
     "transcribing": "מתמלל...",
     "processing": "מעבד...",
-    "cancelConfirm": "Esc again to cancel",
-    "pause": "Pause recording",
-    "resume": "Resume recording",
-    "cancel": "Cancel recording"
+    "pause": "השהיית ההקלטה",
+    "resume": "המשך ההקלטה",
+    "cancel": "ביטול ההקלטה"
   },
   "progressBar": {
     "downloading": "{{count}} downloading...",
     "downloadingSingle": "Downloading..."
-  },
-  "theme": {
-    "title": "ערכת נושא של האפליקציה",
-    "description": "בחר אם Phonara יעקוב אחר ערכת הנושא של המערכת או יישאר בהיר או כהה",
-    "options": {
-      "system": "מערכת",
-      "light": "בהיר",
-      "dark": "כהה"
-    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "ייתכן ש-{{name}} חוסם קיצור דרך אחד",
@@ -1058,5 +959,9 @@
     "learnMore": "איך לתקן את זה",
     "recorderBlocked": "לא ניתן להקליט קיצורים כרגע — Secure Input של macOS חוסם אירועי מקשים. פתור תחילה את אזהרת Secure Input.",
     "dismiss": "התעלם"
+  },
+  "appLanguage": {
+    "title": "שפת האפליקציה",
+    "description": "שנה את שפת הממשק של Phonara"
   }
 }

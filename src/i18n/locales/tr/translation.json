@@ -172,8 +172,7 @@
       "languageCount": "{{total}} dil",
       "languageOnly": "Yalnızca {{language}}",
       "translation": "İngilizce'ye çevirebilir",
-      "translate": "İngilizce'ye çevir",
-      "streaming": "Konuşurken canlı transkripsiyon gösterir"
+      "translate": "İngilizce'ye çevir"
     },
     "statusCheckFailed": "Failed to check model status",
     "loadFailed": "Failed to load model",
@@ -182,7 +181,6 @@
   "settings": {
     "modelSettings": {
       "title": "{{model}} Ayarları",
-      "noSettingsNeeded": "Bu model yapılandırma gerektirmeden otomatik olarak çalışır.",
       "gpuAcceleration": {
         "label": "GPU Hızlandırma",
         "description": "Daha hızlı transkripsiyon için grafik kartınızı kullanın. Sorun yaşarsanız bu seçeneği devre dışı bırakın (ör. bazı AMD GPU'larda Vulkan sürücü hatası nedeniyle bozuk çıktı). CPU modu daha yavaş ama daha güvenilirdir."
@@ -228,13 +226,17 @@
           "copy_latest_history": {
             "name": "Copy Latest History",
             "description": "Copies the latest transcription entry to your clipboard."
+          },
+          "pause": {
+            "name": "Duraklatma kısayolu",
+            "description": "Geçerli kaydı duraklatır veya sürdürür."
           }
         },
         "errors": {
-          "restore": "Orijinal kısayol geri yüklenemedi",
           "set": "Kısayol ayarlanamadı: {{error}}",
-          "reset": "Kısayol orijinal değerine sıfırlanamadı"
-        }
+          "inUse": "Bu kısayol zaten başka bir işlem için kullanılıyor."
+        },
+        "captureHint": "Yeni kısayola basın. İptal etmek için başka bir yere tıklayın."
       },
       "language": {
         "title": "Dil",
@@ -242,10 +244,6 @@
         "searchPlaceholder": "Dil ara...",
         "noResults": "Dil bulunamadı",
         "auto": "Otomatik"
-      },
-      "pushToTalk": {
-        "label": "Bas Konuş",
-        "description": "Kaydetmek için basılı tutun, durdurmak için bırakın"
       },
       "transcribeFile": {
         "title": "Transcribe File",
@@ -286,20 +284,15 @@
       },
       "yourModels": "İndirilen Modeller",
       "availableModels": "İndirilebilir",
-      "downloaded": "Downloaded",
-      "available": "Available to Download",
       "deleteConfirm": "{{modelName}} modelini silmek istediğinizden emin misiniz? Kullanmak için tekrar indirmeniz gerekecek.",
       "deleteActiveConfirm": "{{modelName}} aktif modelinizdir. Silmek, yeni bir model seçene kadar transkripsiyonları durduracaktır. Emin misiniz?",
       "deleteTitle": "Modeli Sil",
       "filters": {
-        "allLanguages": "Tüm Diller",
-        "streaming": "Canlı transkripsiyonu destekleyen modelleri filtrele",
-        "translation": "İngilizce'ye çeviriyi destekleyen modelleri filtrele"
+        "allLanguages": "Tüm Diller"
       },
       "searchPlaceholder": "Model ara...",
       "noModelsMatch": "Bu filtreyle eşleşen model yok.",
       "processingModels": {
-        "title": "Processing Models",
         "description": "Save LLM models for use in post-processing actions.",
         "noModels": "No processing models saved yet. Add one to use in your actions.",
         "addModel": "Add Processing Model",
@@ -311,18 +304,18 @@
         "save": "Save",
         "cancel": "Cancel",
         "fetchModels": "Fetch models",
-        "alreadySaved": "This model is already saved."
+        "fetchError": "Model listesi alınamadı.",
+        "saveError": "Kayıtlı modeller güncellenemedi."
       },
       "rescan": {
         "label": "Yeniden Tara",
         "tooltip": "Phonara dışında modeller klasörüne veya Hugging Face önbelleğine eklenen modelleri yeniden tara"
-      }
+      },
+      "deleteError": "Bu model silinemedi."
     },
     "sound": {
       "title": "Ses",
       "microphone": {
-        "title": "Mikrofon",
-        "description": "Tercih ettiğiniz mikrofon cihazını seçin",
         "placeholder": "Mikrofon seçin...",
         "loading": "Yükleniyor...",
         "priority": {
@@ -398,8 +391,7 @@
         "output": "Çıktı",
         "transcription": "Transkripsiyon",
         "history": "Geçmiş",
-        "experimental": "Deneysel",
-        "cloudModels": "Cloud Models"
+        "experimental": "Deneysel"
       },
       "experimentalToggle": {
         "label": "Deneysel Özellikler",
@@ -435,17 +427,6 @@
         "description": "Phonara simgesini sistem tepsisinde göster."
       },
       "overlay": {
-        "title": "Overlay Konumu",
-        "description": "Kayıt ve transkripsiyon sırasında görsel geri bildirim kaplamasını gösterir. Linux'ta 'Yok' önerilir.",
-        "options": {
-          "none": "Yok",
-          "bottom": "Alt",
-          "top": "Üst"
-        },
-        "highVisibility": {
-          "label": "High Visibility Overlay",
-          "description": "Add a red border to the recording overlay for better visibility."
-        },
         "borderColor": {
           "label": "Border Color",
           "description": "Custom border color for the recording overlay."
@@ -574,17 +555,7 @@
         "warningNonWhisper": "This prompt only applies to Whisper models. Your current model uses a different engine.",
         "warningAutoLanguage": "With auto language detection, the prompt may not match the detected language.",
         "presets": "Language presets",
-        "presetNone": "None",
-        "presetEnglish": "English",
-        "presetSpanish": "Spanish",
-        "presetFrench": "French",
-        "presetGerman": "German",
-        "presetPortuguese": "Portuguese",
-        "presetItalian": "Italian",
-        "presetRussian": "Russian",
-        "presetJapanese": "Japanese",
-        "presetChineseSimplified": "Chinese (Simplified)",
-        "presetChineseTraditional": "Chinese (Traditional)"
+        "presetNone": "None"
       },
       "voiceActivityDetection": {
         "title": "Ses Etkinliği Algılama",
@@ -608,7 +579,6 @@
         "title": "Kısayol Tuşu"
       },
       "api": {
-        "title": "API (OpenAI Uyumlu)",
         "provider": {
           "title": "Sağlayıcı",
           "description": "OpenAI uyumlu bir sağlayıcı seçin."
@@ -672,20 +642,16 @@
           "title": "Seçili Prompt",
           "description": "Transkripsiyonları iyileştirmek için bir şablon seçin veya yeni bir tane oluşturun. Yakalanan transkripte referans vermek için prompt metni içinde ${output} kullanın."
         },
-        "noPrompts": "Kullanılabilir prompt yok",
-        "selectPrompt": "Prompt Seç",
         "createNew": "Yeni Prompt Oluştur",
         "promptLabel": "Prompt Etiketi",
         "promptLabelPlaceholder": "Prompt adı girin",
         "promptInstructions": "Prompt Talimatları",
         "promptInstructionsPlaceholder": "Transkripsiyondan sonra çalıştırılacak talimatları yazın. Örnek: Aşağıdaki metnin dilbilgisini ve açıklığını iyileştir: ${output}",
-        "promptTip": "İpucu: Transkribe edilen metni promptunuza eklemek için <code>${output}</code> kullanın.",
         "updatePrompt": "Promptu Güncelle",
         "deletePrompt": "Promptu Sil",
         "createPrompt": "Prompt Oluştur",
-        "cancel": "İptal",
-        "selectToEdit": "Ayrıntılarını görüntülemek ve düzenlemek için yukarıdan bir prompt seçin.",
-        "createFirst": "İlk son işlem promptunuzu oluşturmak için yukarıdaki “Yeni Prompt Oluştur” seçeneğine tıklayın."
+        "deleteConfirm": "“{{name}}” istemi kalıcı olarak silinsin mi?",
+        "saveError": "İstemler kaydedilemedi."
       },
       "title": "Post Processing"
     },
@@ -699,54 +665,13 @@
       "unsave": "Kaydedilenlerden kaldır",
       "delete": "Kaydı sil",
       "deleteError": "Kayıt silinemedi. Lütfen tekrar deneyin.",
-      "reprocess": "Reprocess with different model",
-      "reprocessing": "Reprocessing...",
-      "selectModel": "Select model",
-      "originalTranscript": "Original",
-      "postProcessed": "Post-processed",
-      "action": "Action {{key}}",
       "retranscribe": "Yeniden transkribe et",
       "retranscribeError": "Yeniden transkripsiyon başarısız oldu. Lütfen tekrar deneyin.",
       "transcribing": "Transkribe ediliyor...",
-      "transcriptionFailed": "Transkripsiyon başarısız oldu. Yeniden deneme simgesini kullanarak tekrar transkribe edebilirsiniz."
-    },
-    "gemini": {
-      "title": "Gemini API",
-      "description": "Use Google's Gemini API for cloud-based transcription. Requires an API key.",
-      "apiKey": "API Key",
-      "apiKeyPlaceholder": "Enter your Gemini API key",
-      "model": "Model",
-      "modelDescription": "Select which Gemini model to use for transcription",
-      "apiKeyRequired": "API Key Required",
-      "apiKeyRequiredDescription": "Enter your Google Gemini API key to use cloud transcription.",
-      "selectModel": "Gemini Model",
-      "models": {
-        "gemini-2.0-flash": "Gemini 2.0 Flash (Free: 1500 req/day)",
-        "gemini-2.0-flash-lite": "Gemini 2.0 Flash Lite (Free: 1500 req/day)",
-        "gemini-2.5-flash": "Gemini 2.5 Flash (Free: 20 req/day)",
-        "gemini-2.5-pro": "Gemini 2.5 Pro (Free: 25 req/day)",
-        "gemini-1.5-flash": "Gemini 1.5 Flash (Free: 1500 req/day)"
-      },
-      "save": "Save",
-      "cancel": "Cancel"
-    },
-    "openai": {
-      "title": "OpenAI API",
-      "description": "Use OpenAI's API for cloud-based transcription. Requires an API key.",
-      "apiKey": "API Key",
-      "apiKeyPlaceholder": "Enter your OpenAI API key",
-      "model": "Model",
-      "modelDescription": "Select which OpenAI model to use for transcription",
-      "apiKeyRequired": "API Key Required",
-      "apiKeyRequiredDescription": "Enter your OpenAI API key to use cloud transcription (paid: ~$0.003/min).",
-      "selectModel": "OpenAI Model",
-      "models": {
-        "gpt-4o-mini-transcribe": "GPT-4o Mini Transcribe (cheapest, ~$0.003/min)",
-        "gpt-4o-transcribe": "GPT-4o Transcribe (best quality, ~$0.006/min)",
-        "whisper-1": "Whisper-1 (legacy, ~$0.006/min)"
-      },
-      "save": "Save",
-      "cancel": "Cancel"
+      "transcriptionFailed": "Transkripsiyon başarısız oldu. Yeniden deneme simgesini kullanarak tekrar transkribe edebilirsiniz.",
+      "deleteConfirm": "Bu dikte ve kaydı kalıcı olarak silinsin mi?",
+      "loadError": "Geçmiş yüklenemedi.",
+      "openFolderError": "Kayıt klasörü açılamadı."
     },
     "debug": {
       "title": "Hata Ayıklama",
@@ -792,7 +717,8 @@
       "historyLimit": {
         "title": "Geçmiş Limiti",
         "description": "Saklanacak maksimum geçmiş kaydı sayısı",
-        "entries": "kayıt"
+        "entries": "kayıt",
+        "lowerConfirm": "Bu sınırı aşan eski dikteler bir sonraki kayıtta kalıcı olarak silinir. Kaydedilenler korunur."
       },
       "recordingRetention": {
         "title": "Kayıtları Otomatik Sil",
@@ -802,7 +728,8 @@
         "days3": "3 gün sonra",
         "weeks2": "2 hafta sonra",
         "months3": "3 ay sonra",
-        "placeholder": "Saklama süresi seçin..."
+        "placeholder": "Saklama süresi seçin...",
+        "confirm": "Bu kuralın dışındaki dikteler bir sonraki kayıtta kalıcı olarak silinir. Kaydedilenler korunur."
       },
       "recordingsDirectory": {
         "title": "Recordings Directory",
@@ -837,11 +764,6 @@
         "title": "Klavye Uygulaması",
         "description": "Klavye kısayolları için kullanılacak altyapıyı seçin.",
         "bindingsReset": "Klavye kısayolları uyumsuzdu ve varsayılan ayarlara sıfırlandı"
-      },
-      "paths": {
-        "appData": "Uygulama Verileri:",
-        "models": "Modeller:",
-        "settings": "Ayarlar:"
       },
       "pasteDelay": {
         "title": "Yapıştırma Gecikmesi (Önce)",
@@ -928,7 +850,8 @@
         "export": "Export",
         "import": "Import",
         "exportSuccess": "Settings exported successfully",
-        "importSuccess": "Settings imported successfully"
+        "importSuccess": "Settings imported successfully",
+        "error": "Ayarlar aktarılamadı"
       },
       "sourceCode": {
         "title": "Kaynak Kodu",
@@ -942,20 +865,12 @@
       },
       "acknowledgments": {
         "title": "Teşekkürler",
-        "whisper": {
-          "title": "Whisper.cpp",
-          "description": "High-performance inference of OpenAI's Whisper automatic speech recognition model",
-          "details": "Phonara uses Whisper.cpp for fast, local speech-to-text processing. Thanks to the amazing work by Georgi Gerganov and contributors."
-        },
         "ggml": {
           "title": "ggml",
           "description": "Cihaz üzerinde makine öğrenmesi çıkarımı için yüksek performanslı tensör kütüphanesi",
           "details": "Phonara'nin yerel konuşmadan metne dönüştürme özelliği transcribe.cpp ve ggml üzerine kuruludur. Georgi Gerganov'a ve katkıda bulunanlara harika çalışmaları için teşekkür ederiz."
         }
       }
-    },
-    "postprocessing": {
-      "title": "Post Processing"
     }
   },
   "footer": {
@@ -974,7 +889,8 @@
     "restartFailed": "Update installed, but restart failed",
     "updateInstallFailed": "Failed to install update",
     "portableUpdateBrowseMessage": "Taşınabilir kurulumlar otomatik olarak güncellenemez. Sisteminize uygun en son sürümü GitHub Releases’ten indirin ve aynı klasöre kurun — Data/ klasörünüz (ayarlar, modeller, kayıtlar) yerinde kalır.",
-    "portableUpdateBrowseButton": "GitHub Releases’i aç"
+    "portableUpdateBrowseButton": "GitHub Releases’i aç",
+    "restart": "Güncellemek için yeniden başlat"
   },
   "whatsNew": {
     "title": "New in Phonara v{{version}}"
@@ -986,22 +902,19 @@
     "close": "Kapat",
     "open": "Aç",
     "default": "Varsayılan",
-    "enabled": "Etkin",
-    "disabled": "Devre Dışı",
-    "on": "Açık",
-    "off": "Kapalı",
-    "yes": "Evet",
-    "no": "Hayır",
     "noOptionsFound": "Seçenek bulunamadı",
     "clear": "Temizle",
     "reset": "Reset",
-    "copy": "Kopyala"
+    "copy": "Kopyala",
+    "moreInformation": "Daha fazla bilgi",
+    "selectOption": "Bir seçenek belirleyin…",
+    "retry": "Tekrar dene",
+    "play": "Oynat",
+    "pause": "Duraklat"
   },
   "accessibility": {
-    "permissionsRequired": "Erişilebilirlik İzinleri Gerekli",
     "permissionsDescription": "Phonara, transkribe edilen metni yazabilmek için erişilebilirlik izinlerine ihtiyaç duyar.",
-    "openSettings": "Sistem Ayarlarını Aç",
-    "dismiss": "Yoksay"
+    "openSettings": "Sistem Ayarlarını Aç"
   },
   "errors": {
     "loadDirectory": "Dizin yüklenirken hata oluştu: {{error}}",
@@ -1021,32 +934,20 @@
     "pasteFailed": "Metin etkin uygulamaya yapıştırılamadı.",
     "transcriptionFailedTitle": "Transkripsiyon başarısız oldu",
     "microphoneDisconnectedTitle": "Microphone disconnected",
-    "microphoneDisconnected": "Dictation was interrupted. Phonara keeps the audio already captured and will try to transcribe it. The next available microphone will be used for your next dictation."
-  },
-  "appLanguage": {
-    "title": "Uygulama Dili",
-    "description": "Phonara arayüzünün dilini değiştirin"
+    "microphoneDisconnected": "Dictation was interrupted. Phonara keeps the audio already captured and will try to transcribe it. The next available microphone will be used for your next dictation.",
+    "unknown": "Bilinmeyen hata",
+    "settingSaveFailed": "Bu ayar kaydedilemedi. Önceki değer geri yüklendi."
   },
   "overlay": {
     "transcribing": "Transkribe ediliyor...",
     "processing": "İşleniyor...",
-    "cancelConfirm": "Esc again to cancel",
-    "pause": "Pause recording",
-    "resume": "Resume recording",
-    "cancel": "Cancel recording"
+    "pause": "Kaydı duraklat",
+    "resume": "Kaydı sürdür",
+    "cancel": "Kaydı iptal et"
   },
   "progressBar": {
     "downloading": "{{count}} downloading...",
     "downloadingSingle": "Downloading..."
-  },
-  "theme": {
-    "title": "Uygulama Teması",
-    "description": "Phonara'nin sistem temasını izlemesini ya da açık veya koyu kalmasını seçin",
-    "options": {
-      "system": "Sistem",
-      "light": "Açık",
-      "dark": "Koyu"
-    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 1 kısayolu engelliyor olabilir",
@@ -1058,5 +959,9 @@
     "learnMore": "Bu nasıl düzeltilir",
     "recorderBlocked": "Şu anda kısayol kaydedilemiyor — macOS Secure Input tuş olaylarını engelliyor. Önce Secure Input uyarısını giderin.",
     "dismiss": "Kapat"
+  },
+  "appLanguage": {
+    "title": "Uygulama Dili",
+    "description": "Phonara arayüzünün dilini değiştirin"
   }
 }

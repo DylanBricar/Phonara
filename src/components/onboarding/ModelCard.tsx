@@ -17,23 +17,23 @@ import {
   getTranslatedModelDescription,
   getTranslatedModelName,
 } from "../../lib/utils/modelTranslation";
-import {
-  getLanguageLabel,
-  getUniqueCapabilityLanguages,
-} from "../../lib/constants/languages";
+import { getUniqueCapabilityLanguages } from "../../lib/constants/languages";
 import Badge from "../ui/Badge";
+import { languageName } from "@/lib/utils/languageName";
 import { Button } from "../ui/Button";
 import { useSettingsStore } from "@/stores/settingsStore";
 
 const getLanguageDisplayText = (
   supportedLanguages: string[],
   t: TFunction,
+  locale: string,
 ): string => {
   const capabilityLanguages = getUniqueCapabilityLanguages(supportedLanguages);
   if (capabilityLanguages.length === 1) {
     const langCode = capabilityLanguages[0];
-    const langName = getLanguageLabel(langCode) || langCode;
-    return t("modelSelector.capabilities.languageOnly", { language: langName });
+    return t("modelSelector.capabilities.languageOnly", {
+      language: languageName(langCode, locale),
+    });
   }
   return t("modelSelector.capabilities.languageCount", {
     total: capabilityLanguages.length,
@@ -93,7 +93,7 @@ const ModelCard: React.FC<ModelCardProps> = ({
   downloadSpeed,
   showRecommended = true,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const debugMode = useSettingsStore(
     (state) => state.settings?.debug_mode ?? false,
   );
@@ -116,7 +116,7 @@ const ModelCard: React.FC<ModelCardProps> = ({
   );
 
   const baseClasses =
-    "flex flex-col rounded-xl px-4 py-3 gap-2 text-left transition-all duration-200";
+    "flex flex-col rounded-xl px-4 py-3 gap-2 text-start transition-all duration-200";
 
   const getVariantClasses = () => {
     if (status === "active") {
@@ -151,19 +151,6 @@ const ModelCard: React.FC<ModelCardProps> = ({
   return (
     <div
       onClick={handleClick}
-      onKeyDown={(e) => {
-        // Only act on keys originating from the card itself, not bubbled up from
-        // a nested interactive child (e.g. the delete button) — otherwise Space
-        // on the focused delete button would also trigger the card selection.
-        if (e.target !== e.currentTarget) return;
-        if ((e.key === "Enter" || e.key === " ") && isClickable) {
-          e.preventDefault();
-          handleClick();
-        }
-      }}
-      role={isClickable ? "button" : undefined}
-      aria-disabled={isClickable && disabled ? true : undefined}
-      tabIndex={isClickable && !disabled ? 0 : undefined}
       className={[
         baseClasses,
         getVariantClasses(),
@@ -177,16 +164,26 @@ const ModelCard: React.FC<ModelCardProps> = ({
         <div className="flex flex-col items-start flex-1 min-w-0">
           <div className="flex items-center gap-3 flex-wrap">
             <h3
-              className={`text-base font-semibold text-text ${isClickable ? "group-hover:text-logo-primary" : ""} transition-colors`}
+              className={`text-base font-semibold text-text ${isClickable ? "group-hover:text-accent-text" : ""} transition-colors`}
             >
-              {displayName}
+              {isClickable ? (
+                <button
+                  type="button"
+                  disabled={disabled}
+                  className="cursor-pointer rounded text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary disabled:cursor-not-allowed"
+                >
+                  {displayName}
+                </button>
+              ) : (
+                displayName
+              )}
             </h3>
             {showRecommended && model.is_recommended && (
               <Badge variant="primary">{t("onboarding.recommended")}</Badge>
             )}
             {status === "active" && (
               <Badge variant="primary">
-                <Check className="w-3 h-3 mr-1" />
+                <Check className="w-3 h-3 me-1" />
                 {t("modelSelector.active")}
               </Badge>
             )}
@@ -198,7 +195,7 @@ const ModelCard: React.FC<ModelCardProps> = ({
             )}
             {status === "switching" && (
               <Badge variant="secondary">
-                <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                <Loader2 className="w-3 h-3 me-1 animate-spin" />
                 {t("modelSelector.switching")}
               </Badge>
             )}
@@ -211,7 +208,7 @@ const ModelCard: React.FC<ModelCardProps> = ({
           <div className="hidden sm:flex items-center ms-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <p className="text-xs text-text/60 w-24 text-end">
+                <p className="text-xs text-text/60 min-w-24 text-end">
                   {t("onboarding.modelCard.accuracy")}
                 </p>
                 <div className="w-16 h-1.5 bg-mid-gray/20 rounded-full overflow-hidden">
@@ -222,7 +219,7 @@ const ModelCard: React.FC<ModelCardProps> = ({
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <p className="text-xs text-text/60 w-24 text-end">
+                <p className="text-xs text-text/60 min-w-24 text-end">
                   {t("onboarding.modelCard.speed")}
                 </p>
                 <div className="w-16 h-1.5 bg-mid-gray/20 rounded-full overflow-hidden">
@@ -242,7 +239,7 @@ const ModelCard: React.FC<ModelCardProps> = ({
       <div className="flex items-center gap-3 w-full -mb-0.5 mt-0.5 h-5">
         {capabilityLanguages.length > 0 && (
           <div
-            className="flex items-center gap-1 text-xs text-text/50"
+            className="flex items-center gap-1 text-xs text-text/60"
             title={
               capabilityLanguages.length === 1
                 ? t("modelSelector.capabilities.singleLanguage")
@@ -250,12 +247,18 @@ const ModelCard: React.FC<ModelCardProps> = ({
             }
           >
             <Globe className="w-3.5 h-3.5" />
-            <span>{getLanguageDisplayText(model.supported_languages, t)}</span>
+            <span>
+              {getLanguageDisplayText(
+                model.supported_languages,
+                t,
+                i18n.language,
+              )}
+            </span>
           </div>
         )}
         {model.supports_translation && (
           <div
-            className="flex items-center gap-1 text-xs text-text/50"
+            className="flex items-center gap-1 text-xs text-text/60"
             title={t("modelSelector.capabilities.translation")}
           >
             <Languages className="w-3.5 h-3.5" />
@@ -263,7 +266,7 @@ const ModelCard: React.FC<ModelCardProps> = ({
           </div>
         )}
         {showModelSize && (
-          <span className="flex items-center gap-1.5 ms-auto text-xs text-text/50">
+          <span className="flex items-center gap-1.5 ms-auto text-xs text-text/60">
             {status === "downloadable" ? (
               <Download className="w-3.5 h-3.5" />
             ) : (
@@ -271,7 +274,7 @@ const ModelCard: React.FC<ModelCardProps> = ({
             )}
             <span>{formattedModelSize}</span>
             {debugMode && quantLabel && (
-              <span className="text-text/40">{quantLabel}</span>
+              <span className="text-text/60">{quantLabel}</span>
             )}
           </span>
         )}
@@ -281,7 +284,7 @@ const ModelCard: React.FC<ModelCardProps> = ({
             size="sm"
             onClick={handleDelete}
             title={t("modelSelector.deleteModel", { modelName: displayName })}
-            className="flex items-center gap-1.5 text-logo-primary/85 hover:text-logo-primary hover:bg-logo-primary/10"
+            className="flex items-center gap-1.5 text-accent-text hover:bg-logo-primary/10"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>{t("common.delete")}</span>
@@ -291,21 +294,28 @@ const ModelCard: React.FC<ModelCardProps> = ({
 
       {status === "downloading" && downloadProgress !== undefined && (
         <div className="w-full mt-3">
-          <div className="w-full h-1.5 bg-mid-gray/20 rounded-full overflow-hidden">
+          <div
+            role="progressbar"
+            aria-label={displayName}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(downloadProgress)}
+            className="w-full h-1.5 bg-mid-gray/20 rounded-full overflow-hidden"
+          >
             <div
               className="h-full bg-logo-primary rounded-full transition-all duration-300"
               style={{ width: `${downloadProgress}%` }}
             />
           </div>
           <div className="flex items-center justify-between text-xs mt-1">
-            <span className="text-text/50">
+            <span className="text-text/60">
               {t("modelSelector.downloading", {
                 percentage: Math.round(downloadProgress),
               })}
             </span>
             <div className="flex items-center gap-2">
               {downloadSpeed !== undefined && downloadSpeed > 0 && (
-                <span className="tabular-nums text-text/50">
+                <span className="tabular-nums text-text/60">
                   {t("modelSelector.downloadSpeed", {
                     speed: downloadSpeed.toFixed(1),
                   })}
@@ -339,7 +349,7 @@ const ModelCard: React.FC<ModelCardProps> = ({
           <div className="w-full h-1.5 bg-mid-gray/20 rounded-full overflow-hidden">
             <div className="h-full bg-logo-primary rounded-full animate-pulse w-full" />
           </div>
-          <p className="text-xs text-text/50 mt-1">
+          <p className="text-xs text-text/60 mt-1">
             {t("modelSelector.verifyingGeneric")}
           </p>
         </div>
@@ -349,7 +359,7 @@ const ModelCard: React.FC<ModelCardProps> = ({
           <div className="w-full h-1.5 bg-mid-gray/20 rounded-full overflow-hidden">
             <div className="h-full bg-logo-primary rounded-full animate-pulse w-full" />
           </div>
-          <p className="text-xs text-text/50 mt-1">
+          <p className="text-xs text-text/60 mt-1">
             {t("modelSelector.extractingGeneric")}
           </p>
         </div>

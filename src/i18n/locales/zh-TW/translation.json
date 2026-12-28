@@ -172,8 +172,7 @@
       "languageCount": "{{total}} 種語言",
       "languageOnly": "僅 {{language}}",
       "translation": "可翻譯為英語",
-      "translate": "翻譯為英語",
-      "streaming": "在您說話時即時顯示轉錄"
+      "translate": "翻譯為英語"
     },
     "statusCheckFailed": "Failed to check model status",
     "loadFailed": "Failed to load model",
@@ -182,7 +181,6 @@
   "settings": {
     "modelSettings": {
       "title": "{{model}} 設定",
-      "noSettingsNeeded": "此模型自動運行，無需設定",
       "gpuAcceleration": {
         "label": "GPU 加速",
         "description": "使用顯示卡加速轉錄。如果遇到問題請停用此選項（例如：部分 AMD GPU 因 Vulkan 驅動程式錯誤導致輸出亂碼）。CPU 模式較慢但更穩定。"
@@ -228,13 +226,17 @@
           "copy_latest_history": {
             "name": "Copy Latest History",
             "description": "Copies the latest transcription entry to your clipboard."
+          },
+          "pause": {
+            "name": "暫停快速鍵",
+            "description": "暫停或繼續目前的錄音。"
           }
         },
         "errors": {
-          "restore": "無法還原原始快捷鍵",
           "set": "無法設定快捷鍵: {{error}}",
-          "reset": "無法將快捷鍵重設為原始值"
-        }
+          "inUse": "此快速鍵已用於其他動作。"
+        },
+        "captureHint": "請按下新的快速鍵。點按其他位置可取消。"
       },
       "language": {
         "title": "語言",
@@ -242,10 +244,6 @@
         "searchPlaceholder": "搜尋語言...",
         "noResults": "未找到語言",
         "auto": "自動"
-      },
-      "pushToTalk": {
-        "label": "按住說話",
-        "description": "按住錄製，放開停止"
       },
       "transcribeFile": {
         "title": "Transcribe File",
@@ -286,20 +284,15 @@
       },
       "yourModels": "已下載的模型",
       "availableModels": "可供下載",
-      "downloaded": "Downloaded",
-      "available": "Available to Download",
       "deleteConfirm": "確定要刪除 {{modelName}} 嗎？刪除後須重新下載才能使用",
       "deleteActiveConfirm": "{{modelName}} 是您目前使用的模型。刪除後將停止轉錄，直到您選擇新的模型。確定要刪除嗎？",
       "deleteTitle": "刪除模型",
       "filters": {
-        "allLanguages": "所有語言",
-        "streaming": "篩選支援即時轉錄的模型",
-        "translation": "篩選支援翻譯為英語的模型"
+        "allLanguages": "所有語言"
       },
       "searchPlaceholder": "搜尋模型...",
       "noModelsMatch": "沒有符合此篩選條件的模型",
       "processingModels": {
-        "title": "Processing Models",
         "description": "Save LLM models for use in post-processing actions.",
         "noModels": "No processing models saved yet. Add one to use in your actions.",
         "addModel": "Add Processing Model",
@@ -311,18 +304,18 @@
         "save": "Save",
         "cancel": "Cancel",
         "fetchModels": "Fetch models",
-        "alreadySaved": "This model is already saved."
+        "fetchError": "無法取得模型清單。",
+        "saveError": "無法更新已儲存的模型。"
       },
       "rescan": {
         "label": "重新掃描",
         "tooltip": "重新掃描在 Phonara 之外新增到模型資料夾或 Hugging Face 快取中的模型"
-      }
+      },
+      "deleteError": "無法刪除此模型。"
     },
     "sound": {
       "title": "聲音",
       "microphone": {
-        "title": "麥克風",
-        "description": "選擇您偏好的麥克風裝置",
         "placeholder": "選擇麥克風...",
         "loading": "載入中...",
         "priority": {
@@ -398,8 +391,7 @@
         "output": "輸出",
         "transcription": "轉錄",
         "history": "歷史",
-        "experimental": "實驗性",
-        "cloudModels": "Cloud Models"
+        "experimental": "實驗性"
       },
       "experimentalToggle": {
         "label": "實驗性功能",
@@ -435,17 +427,6 @@
         "description": "在系統匣中顯示 Phonara 圖示"
       },
       "overlay": {
-        "title": "懸浮窗位置",
-        "description": "在錄製和轉錄期間顯示視覺回饋懸浮窗。在 Linux 上建議選擇「無」",
-        "options": {
-          "none": "無",
-          "bottom": "底部",
-          "top": "頂部"
-        },
-        "highVisibility": {
-          "label": "High Visibility Overlay",
-          "description": "Add a red border to the recording overlay for better visibility."
-        },
         "borderColor": {
           "label": "Border Color",
           "description": "Custom border color for the recording overlay."
@@ -574,17 +555,7 @@
         "warningNonWhisper": "This prompt only applies to Whisper models. Your current model uses a different engine.",
         "warningAutoLanguage": "With auto language detection, the prompt may not match the detected language.",
         "presets": "Language presets",
-        "presetNone": "None",
-        "presetEnglish": "English",
-        "presetSpanish": "Spanish",
-        "presetFrench": "French",
-        "presetGerman": "German",
-        "presetPortuguese": "Portuguese",
-        "presetItalian": "Italian",
-        "presetRussian": "Russian",
-        "presetJapanese": "Japanese",
-        "presetChineseSimplified": "Chinese (Simplified)",
-        "presetChineseTraditional": "Chinese (Traditional)"
+        "presetNone": "None"
       },
       "voiceActivityDetection": {
         "title": "語音活動偵測",
@@ -608,7 +579,6 @@
         "title": "快捷鍵"
       },
       "api": {
-        "title": "API（相容 OpenAI）",
         "provider": {
           "title": "供應商",
           "description": "選擇一個相容 OpenAI 的供應商"
@@ -672,20 +642,16 @@
           "title": "已選提示詞",
           "description": "選擇用於最佳化轉錄的範本或建立新範本。在提示詞文字中使用 ${output} 來引用轉錄結果"
         },
-        "noPrompts": "沒有可用的提示詞",
-        "selectPrompt": "選擇提示詞",
         "createNew": "建立新提示詞",
         "promptLabel": "提示詞名稱",
         "promptLabelPlaceholder": "輸入提示詞名稱",
         "promptInstructions": "提示詞指令",
         "promptInstructionsPlaceholder": "撰寫轉錄後要執行的指令。範例：改善以下文字的語法和清晰度: ${output}",
-        "promptTip": "提示：使用 <code>${output}</code> 將轉錄文字插入到您的提示詞中",
         "updatePrompt": "更新提示詞",
         "deletePrompt": "刪除提示詞",
         "createPrompt": "建立提示詞",
-        "cancel": "取消",
-        "selectToEdit": "選擇上方的提示詞以檢視和編輯其詳細資訊",
-        "createFirst": "點選上方的「建立新提示詞」來建立您的第一個後處理提示詞"
+        "deleteConfirm": "要永久刪除提示詞「{{name}}」嗎？",
+        "saveError": "無法儲存提示詞。"
       },
       "title": "Post Processing"
     },
@@ -699,54 +665,13 @@
       "unsave": "從已儲存中移除",
       "delete": "刪除條目",
       "deleteError": "刪除條目失敗，請重試",
-      "reprocess": "Reprocess with different model",
-      "reprocessing": "Reprocessing...",
-      "selectModel": "Select model",
-      "originalTranscript": "Original",
-      "postProcessed": "Post-processed",
-      "action": "Action {{key}}",
       "retranscribe": "重新轉錄",
       "retranscribeError": "重新轉錄失敗，請重試。",
       "transcribing": "轉錄中...",
-      "transcriptionFailed": "轉錄失敗。您可以使用重試圖示重新轉錄。"
-    },
-    "gemini": {
-      "title": "Gemini API",
-      "description": "Use Google's Gemini API for cloud-based transcription. Requires an API key.",
-      "apiKey": "API Key",
-      "apiKeyPlaceholder": "Enter your Gemini API key",
-      "model": "Model",
-      "modelDescription": "Select which Gemini model to use for transcription",
-      "apiKeyRequired": "API Key Required",
-      "apiKeyRequiredDescription": "Enter your Google Gemini API key to use cloud transcription.",
-      "selectModel": "Gemini Model",
-      "models": {
-        "gemini-2.0-flash": "Gemini 2.0 Flash (Free: 1500 req/day)",
-        "gemini-2.0-flash-lite": "Gemini 2.0 Flash Lite (Free: 1500 req/day)",
-        "gemini-2.5-flash": "Gemini 2.5 Flash (Free: 20 req/day)",
-        "gemini-2.5-pro": "Gemini 2.5 Pro (Free: 25 req/day)",
-        "gemini-1.5-flash": "Gemini 1.5 Flash (Free: 1500 req/day)"
-      },
-      "save": "Save",
-      "cancel": "Cancel"
-    },
-    "openai": {
-      "title": "OpenAI API",
-      "description": "Use OpenAI's API for cloud-based transcription. Requires an API key.",
-      "apiKey": "API Key",
-      "apiKeyPlaceholder": "Enter your OpenAI API key",
-      "model": "Model",
-      "modelDescription": "Select which OpenAI model to use for transcription",
-      "apiKeyRequired": "API Key Required",
-      "apiKeyRequiredDescription": "Enter your OpenAI API key to use cloud transcription (paid: ~$0.003/min).",
-      "selectModel": "OpenAI Model",
-      "models": {
-        "gpt-4o-mini-transcribe": "GPT-4o Mini Transcribe (cheapest, ~$0.003/min)",
-        "gpt-4o-transcribe": "GPT-4o Transcribe (best quality, ~$0.006/min)",
-        "whisper-1": "Whisper-1 (legacy, ~$0.006/min)"
-      },
-      "save": "Save",
-      "cancel": "Cancel"
+      "transcriptionFailed": "轉錄失敗。您可以使用重試圖示重新轉錄。",
+      "deleteConfirm": "要永久刪除此聽寫及其錄音嗎？",
+      "loadError": "無法載入歷史記錄。",
+      "openFolderError": "無法開啟錄音資料夾。"
     },
     "debug": {
       "title": "偵錯",
@@ -792,7 +717,8 @@
       "historyLimit": {
         "title": "歷史紀錄上限",
         "description": "歷史紀錄的最大保留筆數",
-        "entries": "筆"
+        "entries": "筆",
+        "lowerConfirm": "超出此上限的較舊聽寫將在下次錄音時永久刪除。已儲存的會保留。"
       },
       "recordingRetention": {
         "title": "自動刪除錄音",
@@ -802,7 +728,8 @@
         "days3": "3 天後",
         "weeks2": "2 週後",
         "months3": "3 個月後",
-        "placeholder": "選擇保留期限..."
+        "placeholder": "選擇保留期限...",
+        "confirm": "不符合此規則的聽寫將在下次錄音時永久刪除。已儲存的會保留。"
       },
       "recordingsDirectory": {
         "title": "Recordings Directory",
@@ -837,11 +764,6 @@
         "title": "鍵盤實作",
         "description": "選擇鍵盤快捷鍵的後端",
         "bindingsReset": "鍵盤快捷鍵不相容，已重設為預設值"
-      },
-      "paths": {
-        "appData": "應用程式資料:",
-        "models": "模型:",
-        "settings": "設定:"
       },
       "pasteDelay": {
         "title": "貼上延遲（前）",
@@ -928,7 +850,8 @@
         "export": "Export",
         "import": "Import",
         "exportSuccess": "Settings exported successfully",
-        "importSuccess": "Settings imported successfully"
+        "importSuccess": "Settings imported successfully",
+        "error": "無法轉移設定"
       },
       "sourceCode": {
         "title": "原始碼",
@@ -942,20 +865,12 @@
       },
       "acknowledgments": {
         "title": "致謝",
-        "whisper": {
-          "title": "Whisper.cpp",
-          "description": "High-performance inference of OpenAI's Whisper automatic speech recognition model",
-          "details": "Phonara uses Whisper.cpp for fast, local speech-to-text processing. Thanks to the amazing work by Georgi Gerganov and contributors."
-        },
         "ggml": {
           "title": "ggml",
           "description": "針對 OpenAI Whisper 自動語音辨識模型的高效能推理引擎",
           "details": "Phonara 使用 ggml 進行快速的本機語音轉文字處理。感謝 Georgi Gerganov 和貢獻者們的傑出工作"
         }
       }
-    },
-    "postprocessing": {
-      "title": "Post Processing"
     }
   },
   "footer": {
@@ -974,7 +889,8 @@
     "restartFailed": "Update installed, but restart failed",
     "updateInstallFailed": "Failed to install update",
     "portableUpdateBrowseMessage": "可攜式安裝無法自動更新。請從 GitHub Releases 下載適用於你的系統的最新版本，並安裝到相同資料夾，你的 Data/ 資料夾（設定、模型、錄音）會保留在原處。",
-    "portableUpdateBrowseButton": "開啟 GitHub Releases"
+    "portableUpdateBrowseButton": "開啟 GitHub Releases",
+    "restart": "重新啟動以更新"
   },
   "whatsNew": {
     "title": "New in Phonara v{{version}}"
@@ -986,22 +902,19 @@
     "close": "關閉",
     "open": "開啟",
     "default": "預設",
-    "enabled": "已啟用",
-    "disabled": "已停用",
-    "on": "開",
-    "off": "關",
-    "yes": "是",
-    "no": "否",
     "noOptionsFound": "未找到選項",
     "clear": "清除",
     "reset": "Reset",
-    "copy": "複製"
+    "copy": "複製",
+    "moreInformation": "更多資訊",
+    "selectOption": "選擇一個選項…",
+    "retry": "重試",
+    "play": "播放",
+    "pause": "暫停"
   },
   "accessibility": {
-    "permissionsRequired": "需要輔助使用權限",
     "permissionsDescription": "Phonara 需要輔助使用權限才能輸入轉錄的文字",
-    "openSettings": "開啟系統設定",
-    "dismiss": "關閉"
+    "openSettings": "開啟系統設定"
   },
   "errors": {
     "loadDirectory": "載入目錄時發生錯誤: {{error}}",
@@ -1021,32 +934,20 @@
     "pasteFailed": "無法將文字貼上至目前作用中的應用程式。",
     "transcriptionFailedTitle": "轉錄失敗",
     "microphoneDisconnectedTitle": "Microphone disconnected",
-    "microphoneDisconnected": "Dictation was interrupted. Phonara keeps the audio already captured and will try to transcribe it. The next available microphone will be used for your next dictation."
-  },
-  "appLanguage": {
-    "title": "應用程式語言",
-    "description": "變更 Phonara 介面的語言"
+    "microphoneDisconnected": "Dictation was interrupted. Phonara keeps the audio already captured and will try to transcribe it. The next available microphone will be used for your next dictation.",
+    "unknown": "未知錯誤",
+    "settingSaveFailed": "無法儲存此設定，已還原先前的值。"
   },
   "overlay": {
     "transcribing": "正在轉錄...",
     "processing": "處理中...",
-    "cancelConfirm": "Esc again to cancel",
-    "pause": "Pause recording",
-    "resume": "Resume recording",
-    "cancel": "Cancel recording"
+    "pause": "暫停錄音",
+    "resume": "繼續錄音",
+    "cancel": "取消錄音"
   },
   "progressBar": {
     "downloading": "{{count}} downloading...",
     "downloadingSingle": "Downloading..."
-  },
-  "theme": {
-    "title": "應用程式主題",
-    "description": "選擇 Phonara 跟隨系統主題，或維持淺色或深色",
-    "options": {
-      "system": "跟隨系統",
-      "light": "淺色",
-      "dark": "深色"
-    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 可能正在阻擋 1 個快捷鍵",
@@ -1058,5 +959,9 @@
     "learnMore": "如何解決",
     "recorderBlocked": "目前無法錄製快捷鍵——macOS 的 Secure Input 正在阻擋按鍵事件。請先解決 Secure Input 警告。",
     "dismiss": "關閉"
+  },
+  "appLanguage": {
+    "title": "應用程式語言",
+    "description": "變更 Phonara 介面的語言"
   }
 }

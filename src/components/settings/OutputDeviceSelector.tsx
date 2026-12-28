@@ -41,7 +41,7 @@ export const OutputDeviceSelector: React.FC<OutputDeviceSelectorProps> =
 
       const outputDeviceOptions = outputDevices.map((device: AudioDevice) => ({
         value: device.name,
-        label: device.name,
+        label: device.name === "Default" ? t("common.default") : device.name,
       }));
 
       return (
@@ -68,7 +68,7 @@ export const OutputDeviceSelector: React.FC<OutputDeviceSelectorProps> =
                 isLoading ||
                 outputDevices.length === 0
               }
-              onRefresh={refreshOutputDevices}
+              onOpen={refreshOutputDevices}
             />
             <ResetButton
               onClick={handleReset}

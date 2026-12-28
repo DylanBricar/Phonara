@@ -13,7 +13,7 @@ export const SECURE_INPUT_HELP_URL =
  * Compact warning banner shown while macOS Secure Input is stuck on.
  *
  * Secure Input (password fields, Terminal's "Secure Keyboard Entry", a stuck
- * loginwindow) blocks key events from reaching Handy's keyboard listener, so
+ * loginwindow) blocks key events from reaching Phonara's keyboard listener, so
  * keyed shortcuts silently stop firing (issue #1578). The backend monitor
  * emits `secure-input-changed` on state transitions; `sustained` filters out
  * the normal momentary activation from focusing a password field.
@@ -71,6 +71,8 @@ const SecureInputWarning: React.FC = () => {
     ...status.uncovered_bindings,
     ...status.degraded_bindings,
   ]).size;
+  // Not left to i18next: a language with more plural forms than these two
+  // would fall back to English.
   const countSuffix = affectedCount === 1 ? "one" : "other";
   const message =
     affectedCount > 0
@@ -89,7 +91,10 @@ const SecureInputWarning: React.FC = () => {
         : t("secureInput.recorderBlockedNoCulprit");
 
   return (
-    <div className="w-full rounded-lg border border-warning/40 bg-warning/10 px-3 py-2.5">
+    <div
+      role="status"
+      className="w-full rounded-lg border border-warning/40 bg-warning/10 px-3 py-2.5"
+    >
       <div className="flex items-center gap-3">
         <TriangleAlert className="h-5 w-5 shrink-0 text-warning" />
         <p className="min-w-0 flex-1 text-sm font-medium leading-5">
@@ -108,7 +113,7 @@ const SecureInputWarning: React.FC = () => {
           <button
             onClick={() => setDismissed(true)}
             aria-label={t("secureInput.dismiss")}
-            className="cursor-pointer rounded p-1.5 text-mid-gray hover:bg-warning/15 hover:text-warning focus:outline-none focus:ring-1 focus:ring-warning"
+            className="cursor-pointer rounded p-1.5 text-text/60 hover:bg-warning/15 hover:text-warning focus:outline-none focus:ring-1 focus:ring-warning"
           >
             <X className="h-4 w-4" />
           </button>

@@ -172,8 +172,7 @@
       "languageCount": "{{total}}개 언어",
       "languageOnly": "{{language}} 전용",
       "translation": "영어로 번역 가능",
-      "translate": "영어로 번역",
-      "streaming": "말하는 동안 실시간으로 음성 인식 결과를 표시"
+      "translate": "영어로 번역"
     },
     "statusCheckFailed": "Failed to check model status",
     "loadFailed": "Failed to load model",
@@ -182,7 +181,6 @@
   "settings": {
     "modelSettings": {
       "title": "{{model}} 설정",
-      "noSettingsNeeded": "이 모델은 별도의 설정 없이 자동으로 작동합니다.",
       "gpuAcceleration": {
         "label": "GPU 가속",
         "description": "그래픽 카드를 사용하여 더 빠르게 전사합니다. 문제가 발생하면 이 옵션을 비활성화하세요 (예: 일부 AMD GPU에서 Vulkan 드라이버 버그로 인한 깨진 출력). CPU 모드는 느리지만 더 안정적입니다."
@@ -228,13 +226,17 @@
           "copy_latest_history": {
             "name": "Copy Latest History",
             "description": "Copies the latest transcription entry to your clipboard."
+          },
+          "pause": {
+            "name": "일시정지 단축키",
+            "description": "현재 녹음을 일시정지하거나 다시 시작합니다."
           }
         },
         "errors": {
-          "restore": "원래 단축키 복원에 실패했습니다",
           "set": "단축키 설정 실패: {{error}}",
-          "reset": "단축키를 원래 값으로 재설정하는데 실패했습니다"
-        }
+          "inUse": "이 단축키는 이미 다른 동작에 사용 중입니다."
+        },
+        "captureHint": "새 단축키를 누르세요. 다른 곳을 클릭하면 취소됩니다."
       },
       "language": {
         "title": "언어",
@@ -242,10 +244,6 @@
         "searchPlaceholder": "언어 검색...",
         "noResults": "언어를 찾을 수 없습니다",
         "auto": "자동"
-      },
-      "pushToTalk": {
-        "label": "녹음 중 단축키 홀딩",
-        "description": "누르고 있으면 녹음, 놓으면 정지"
       },
       "transcribeFile": {
         "title": "Transcribe File",
@@ -286,20 +284,15 @@
       },
       "yourModels": "다운로드된 모델",
       "availableModels": "다운로드 가능",
-      "downloaded": "Downloaded",
-      "available": "Available to Download",
       "deleteConfirm": "{{modelName}}을(를) 삭제하시겠습니까? 다시 사용하려면 다운로드해야 합니다.",
       "deleteActiveConfirm": "{{modelName}}은(는) 현재 활성 모델입니다. 삭제하면 새 모델을 선택할 때까지 전사가 중지됩니다. 정말 삭제하시겠습니까?",
       "deleteTitle": "모델 삭제",
       "filters": {
-        "allLanguages": "모든 언어",
-        "streaming": "실시간 음성 인식을 지원하는 모델 필터링",
-        "translation": "영어 번역을 지원하는 모델 필터링"
+        "allLanguages": "모든 언어"
       },
       "searchPlaceholder": "모델 검색...",
       "noModelsMatch": "이 필터에 맞는 모델이 없습니다.",
       "processingModels": {
-        "title": "Processing Models",
         "description": "Save LLM models for use in post-processing actions.",
         "noModels": "No processing models saved yet. Add one to use in your actions.",
         "addModel": "Add Processing Model",
@@ -311,18 +304,18 @@
         "save": "Save",
         "cancel": "Cancel",
         "fetchModels": "Fetch models",
-        "alreadySaved": "This model is already saved."
+        "fetchError": "모델 목록을 가져오지 못했습니다.",
+        "saveError": "저장된 모델을 업데이트하지 못했습니다."
       },
       "rescan": {
         "label": "다시 스캔",
         "tooltip": "Phonara 외부에서 모델 폴더 또는 Hugging Face 캐시에 추가된 모델을 다시 스캔합니다"
-      }
+      },
+      "deleteError": "이 모델을 삭제하지 못했습니다."
     },
     "sound": {
       "title": "사운드",
       "microphone": {
-        "title": "마이크",
-        "description": "선호하는 마이크 장치를 선택하세요",
         "placeholder": "마이크 선택...",
         "loading": "로딩 중...",
         "priority": {
@@ -398,8 +391,7 @@
         "output": "출력",
         "transcription": "전사",
         "history": "히스토리",
-        "experimental": "실험적",
-        "cloudModels": "Cloud Models"
+        "experimental": "실험적"
       },
       "experimentalToggle": {
         "label": "실험적 기능",
@@ -435,17 +427,6 @@
         "description": "시스템 트레이에 Phonara 아이콘을 표시합니다."
       },
       "overlay": {
-        "title": "오버레이 위치",
-        "description": "녹음 및 전사 중 시각적 피드백 오버레이를 표시합니다. Linux에서는 '없음'을 권장합니다.",
-        "options": {
-          "none": "없음",
-          "bottom": "하단",
-          "top": "상단"
-        },
-        "highVisibility": {
-          "label": "High Visibility Overlay",
-          "description": "Add a red border to the recording overlay for better visibility."
-        },
         "borderColor": {
           "label": "Border Color",
           "description": "Custom border color for the recording overlay."
@@ -574,17 +555,7 @@
         "warningNonWhisper": "This prompt only applies to Whisper models. Your current model uses a different engine.",
         "warningAutoLanguage": "With auto language detection, the prompt may not match the detected language.",
         "presets": "Language presets",
-        "presetNone": "None",
-        "presetEnglish": "English",
-        "presetSpanish": "Spanish",
-        "presetFrench": "French",
-        "presetGerman": "German",
-        "presetPortuguese": "Portuguese",
-        "presetItalian": "Italian",
-        "presetRussian": "Russian",
-        "presetJapanese": "Japanese",
-        "presetChineseSimplified": "Chinese (Simplified)",
-        "presetChineseTraditional": "Chinese (Traditional)"
+        "presetNone": "None"
       },
       "voiceActivityDetection": {
         "title": "음성 활동 감지",
@@ -608,7 +579,6 @@
         "title": "단축키"
       },
       "api": {
-        "title": "API (OpenAI 호환)",
         "provider": {
           "title": "제공자",
           "description": "OpenAI 호환 제공자를 선택하세요."
@@ -672,20 +642,16 @@
           "title": "선택된 프롬프트",
           "description": "텍스트 변환을 개선하기 위한 템플릿을 선택하거나 새로 만드세요. 프롬프트 텍스트 내에서 ${output}를 사용하여 캡처된 텍스트를 참조하세요."
         },
-        "noPrompts": "사용 가능한 프롬프트 없음",
-        "selectPrompt": "프롬프트 선택",
         "createNew": "새 프롬프트 만들기",
         "promptLabel": "프롬프트 레이블",
         "promptLabelPlaceholder": "프롬프트 이름 입력",
         "promptInstructions": "프롬프트 지시사항",
         "promptInstructionsPlaceholder": "텍스트 변환 후 실행할 지시사항을 작성하세요. 예: 다음 텍스트의 문법과 명확성을 개선하세요: ${output}",
-        "promptTip": "팁: 프롬프트에서 변환된 텍스트를 삽입하려면 <code>${output}</code>을 사용하세요.",
         "updatePrompt": "프롬프트 업데이트",
         "deletePrompt": "프롬프트 삭제",
         "createPrompt": "프롬프트 만들기",
-        "cancel": "취소",
-        "selectToEdit": "세부 정보를 보고 편집하려면 위에서 프롬프트를 선택하세요.",
-        "createFirst": "첫 번째 후처리 프롬프트를 만들려면 위의 '새 프롬프트 만들기'를 클릭하세요."
+        "deleteConfirm": "프롬프트 “{{name}}”을(를) 영구 삭제할까요?",
+        "saveError": "프롬프트를 저장하지 못했습니다."
       },
       "title": "Post Processing"
     },
@@ -699,54 +665,13 @@
       "unsave": "저장에서 제거",
       "delete": "항목 삭제",
       "deleteError": "항목 삭제에 실패했습니다. 다시 시도해주세요.",
-      "reprocess": "Reprocess with different model",
-      "reprocessing": "Reprocessing...",
-      "selectModel": "Select model",
-      "originalTranscript": "Original",
-      "postProcessed": "Post-processed",
-      "action": "Action {{key}}",
       "retranscribe": "다시 전사",
       "retranscribeError": "다시 전사에 실패했습니다. 다시 시도해주세요.",
       "transcribing": "전사 중...",
-      "transcriptionFailed": "전사에 실패했습니다. 재시도 아이콘을 사용하여 다시 전사할 수 있습니다."
-    },
-    "gemini": {
-      "title": "Gemini API",
-      "description": "Use Google's Gemini API for cloud-based transcription. Requires an API key.",
-      "apiKey": "API Key",
-      "apiKeyPlaceholder": "Enter your Gemini API key",
-      "model": "Model",
-      "modelDescription": "Select which Gemini model to use for transcription",
-      "apiKeyRequired": "API Key Required",
-      "apiKeyRequiredDescription": "Enter your Google Gemini API key to use cloud transcription.",
-      "selectModel": "Gemini Model",
-      "models": {
-        "gemini-2.0-flash": "Gemini 2.0 Flash (Free: 1500 req/day)",
-        "gemini-2.0-flash-lite": "Gemini 2.0 Flash Lite (Free: 1500 req/day)",
-        "gemini-2.5-flash": "Gemini 2.5 Flash (Free: 20 req/day)",
-        "gemini-2.5-pro": "Gemini 2.5 Pro (Free: 25 req/day)",
-        "gemini-1.5-flash": "Gemini 1.5 Flash (Free: 1500 req/day)"
-      },
-      "save": "Save",
-      "cancel": "Cancel"
-    },
-    "openai": {
-      "title": "OpenAI API",
-      "description": "Use OpenAI's API for cloud-based transcription. Requires an API key.",
-      "apiKey": "API Key",
-      "apiKeyPlaceholder": "Enter your OpenAI API key",
-      "model": "Model",
-      "modelDescription": "Select which OpenAI model to use for transcription",
-      "apiKeyRequired": "API Key Required",
-      "apiKeyRequiredDescription": "Enter your OpenAI API key to use cloud transcription (paid: ~$0.003/min).",
-      "selectModel": "OpenAI Model",
-      "models": {
-        "gpt-4o-mini-transcribe": "GPT-4o Mini Transcribe (cheapest, ~$0.003/min)",
-        "gpt-4o-transcribe": "GPT-4o Transcribe (best quality, ~$0.006/min)",
-        "whisper-1": "Whisper-1 (legacy, ~$0.006/min)"
-      },
-      "save": "Save",
-      "cancel": "Cancel"
+      "transcriptionFailed": "전사에 실패했습니다. 재시도 아이콘을 사용하여 다시 전사할 수 있습니다.",
+      "deleteConfirm": "이 받아쓰기와 녹음을 영구 삭제할까요?",
+      "loadError": "기록을 불러오지 못했습니다.",
+      "openFolderError": "녹음 폴더를 열지 못했습니다."
     },
     "debug": {
       "title": "디버그",
@@ -792,7 +717,8 @@
       "historyLimit": {
         "title": "히스토리 제한",
         "description": "보관할 최대 히스토리 항목 수",
-        "entries": "항목"
+        "entries": "항목",
+        "lowerConfirm": "이 한도를 넘는 오래된 받아쓰기는 다음 녹음 때 영구 삭제됩니다. 저장한 항목은 유지됩니다."
       },
       "recordingRetention": {
         "title": "녹음 자동 삭제",
@@ -802,7 +728,8 @@
         "days3": "3일 후",
         "weeks2": "2주 후",
         "months3": "3개월 후",
-        "placeholder": "보관 기간 선택..."
+        "placeholder": "보관 기간 선택...",
+        "confirm": "이 규칙을 벗어난 받아쓰기는 다음 녹음 때 영구 삭제됩니다. 저장한 항목은 유지됩니다."
       },
       "recordingsDirectory": {
         "title": "Recordings Directory",
@@ -837,11 +764,6 @@
         "title": "키보드 구현",
         "description": "키보드 단축키 백엔드를 선택하세요.",
         "bindingsReset": "키보드 단축키가 호환되지 않아 기본값으로 재설정되었습니다"
-      },
-      "paths": {
-        "appData": "앱 데이터:",
-        "models": "모델:",
-        "settings": "설정:"
       },
       "pasteDelay": {
         "title": "붙여넣기 지연 (이전)",
@@ -928,7 +850,8 @@
         "export": "Export",
         "import": "Import",
         "exportSuccess": "Settings exported successfully",
-        "importSuccess": "Settings imported successfully"
+        "importSuccess": "Settings imported successfully",
+        "error": "설정을 옮기지 못했습니다"
       },
       "sourceCode": {
         "title": "소스 코드",
@@ -942,20 +865,12 @@
       },
       "acknowledgments": {
         "title": "감사의 말",
-        "whisper": {
-          "title": "Whisper.cpp",
-          "description": "High-performance inference of OpenAI's Whisper automatic speech recognition model",
-          "details": "Phonara uses Whisper.cpp for fast, local speech-to-text processing. Thanks to the amazing work by Georgi Gerganov and contributors."
-        },
         "ggml": {
           "title": "ggml",
           "description": "OpenAI의 Whisper 자동 음성 인식 모델의 고성능 추론",
           "details": "Phonara는 빠르고 로컬 음성-텍스트 처리를 위해 ggml를 사용합니다. Georgi Gerganov와 기여자들의 놀라운 작업에 감사드립니다."
         }
       }
-    },
-    "postprocessing": {
-      "title": "Post Processing"
     }
   },
   "footer": {
@@ -974,7 +889,8 @@
     "restartFailed": "Update installed, but restart failed",
     "updateInstallFailed": "Failed to install update",
     "portableUpdateBrowseMessage": "포터블 설치는 자동으로 업데이트할 수 없습니다. GitHub Releases에서 사용 중인 시스템에 맞는 최신 버전을 다운로드해 같은 폴더에 설치하세요. Data/ 폴더(설정, 모델, 녹음)는 그대로 유지됩니다.",
-    "portableUpdateBrowseButton": "GitHub Releases 열기"
+    "portableUpdateBrowseButton": "GitHub Releases 열기",
+    "restart": "다시 시작하여 업데이트"
   },
   "whatsNew": {
     "title": "New in Phonara v{{version}}"
@@ -986,22 +902,19 @@
     "close": "닫기",
     "open": "열기",
     "default": "기본값",
-    "enabled": "활성화됨",
-    "disabled": "비활성화됨",
-    "on": "켜짐",
-    "off": "꺼짐",
-    "yes": "예",
-    "no": "아니오",
     "noOptionsFound": "옵션을 찾을 수 없습니다",
     "clear": "지우기",
     "reset": "Reset",
-    "copy": "복사"
+    "copy": "복사",
+    "moreInformation": "자세한 정보",
+    "selectOption": "옵션 선택…",
+    "retry": "다시 시도",
+    "play": "재생",
+    "pause": "일시정지"
   },
   "accessibility": {
-    "permissionsRequired": "접근성 권한 필요",
     "permissionsDescription": "Phonara는 녹음된 텍스트를 입력하기 위해 접근성 권한이 필요합니다.",
-    "openSettings": "시스템 설정 열기",
-    "dismiss": "닫기"
+    "openSettings": "시스템 설정 열기"
   },
   "errors": {
     "loadDirectory": "디렉토리 로딩 오류: {{error}}",
@@ -1021,32 +934,20 @@
     "pasteFailed": "활성 애플리케이션에 텍스트를 붙여넣을 수 없습니다.",
     "transcriptionFailedTitle": "음성 인식 실패",
     "microphoneDisconnectedTitle": "Microphone disconnected",
-    "microphoneDisconnected": "Dictation was interrupted. Phonara keeps the audio already captured and will try to transcribe it. The next available microphone will be used for your next dictation."
-  },
-  "appLanguage": {
-    "title": "애플리케이션 언어",
-    "description": "Phonara 인터페이스의 언어를 변경하세요"
+    "microphoneDisconnected": "Dictation was interrupted. Phonara keeps the audio already captured and will try to transcribe it. The next available microphone will be used for your next dictation.",
+    "unknown": "알 수 없는 오류",
+    "settingSaveFailed": "이 설정을 저장하지 못했습니다. 이전 값으로 되돌렸습니다."
   },
   "overlay": {
     "transcribing": "텍스트로 변환 중...",
     "processing": "처리 중...",
-    "cancelConfirm": "Esc again to cancel",
-    "pause": "Pause recording",
-    "resume": "Resume recording",
-    "cancel": "Cancel recording"
+    "pause": "녹음 일시정지",
+    "resume": "녹음 다시 시작",
+    "cancel": "녹음 취소"
   },
   "progressBar": {
     "downloading": "{{count}} downloading...",
     "downloadingSingle": "Downloading..."
-  },
-  "theme": {
-    "title": "앱 테마",
-    "description": "Phonara가 시스템 테마를 따를지, 밝게 또는 어둡게 유지할지 선택하세요",
-    "options": {
-      "system": "시스템",
-      "light": "밝게",
-      "dark": "어둡게"
-    }
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}}이(가) 단축키 1개를 차단하고 있을 수 있습니다",
@@ -1058,5 +959,9 @@
     "learnMore": "해결 방법",
     "recorderBlocked": "지금은 단축키를 등록할 수 없습니다. macOS Secure Input이 키 이벤트를 차단하고 있습니다. Secure Input 경고를 먼저 해결하세요.",
     "dismiss": "닫기"
+  },
+  "appLanguage": {
+    "title": "애플리케이션 언어",
+    "description": "Phonara 인터페이스의 언어를 변경하세요"
   }
 }

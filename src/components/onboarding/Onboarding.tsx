@@ -202,7 +202,7 @@ const Onboarding: React.FC<OnboardingProps> = ({ onModelSelected }) => {
         <div className="space-y-6 pb-6">
           {models.some((m: ModelInfo) => m.is_downloaded) && (
             <div className="space-y-3">
-              <div className="text-left">
+              <div className="text-start">
                 <h2 className="text-sm font-medium text-text/60">
                   {t("onboarding.existingModelsTitle")}
                 </h2>
@@ -224,7 +224,7 @@ const Onboarding: React.FC<OnboardingProps> = ({ onModelSelected }) => {
 
           {downloadable.length > 0 && (
             <div className="space-y-3">
-              <div className="text-left">
+              <div className="text-start">
                 <h2 className="text-sm font-medium text-text/60">
                   {t("onboarding.downloadModelsTitle")}
                 </h2>

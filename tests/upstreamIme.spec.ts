@@ -38,7 +38,7 @@ for (const composition of [
   }) => {
     await page.goto("/tests/fixtures/upstream-ime.html");
     await page
-      .getByRole("button", { name: "Auto Detect", exact: true })
+      .getByRole("button", { name: "Language Auto", exact: true })
       .click();
     const input = page.getByPlaceholder("Search languages...", { exact: true });
     await input.fill("French");
@@ -52,7 +52,7 @@ for (const composition of [
     await expect(input).toBeVisible();
     await expect(input).toHaveValue("French");
     await expect(
-      page.getByRole("button", { name: "Auto Detect", exact: true }),
+      page.getByRole("button", { name: "Language Auto", exact: true }),
     ).toBeVisible();
     expect(await page.evaluate(() => window.imeFixture.writes)).toEqual([]);
 
@@ -60,7 +60,7 @@ for (const composition of [
     await input.press("Enter");
     await expect(input).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: "French", exact: true }),
+      page.getByRole("button", { name: "Language French", exact: true }),
     ).toBeVisible();
     expect(await page.evaluate(() => window.imeFixture.writes)).toEqual([
       { command: "change_selected_language_setting", args: { language: "fr" } },

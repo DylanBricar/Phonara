@@ -172,8 +172,7 @@
       "languageCount": "{{total}} мов",
       "languageOnly": "Лише {{language}}",
       "translation": "Може перекладати на англійську",
-      "translate": "Перекласти на англійську",
-      "streaming": "Показує транскрипцію в реальному часі під час мовлення"
+      "translate": "Перекласти на англійську"
     },
     "statusCheckFailed": "Failed to check model status",
     "loadFailed": "Failed to load model",
@@ -182,7 +181,6 @@
   "settings": {
     "modelSettings": {
       "title": "Налаштування {{model}}",
-      "noSettingsNeeded": "Ця модель працює автоматично без потреби в налаштуванні.",
       "gpuAcceleration": {
         "label": "Прискорення GPU",
         "description": "Використовуйте відеокарту для швидшої транскрипції. Вимкніть цю опцію, якщо виникають проблеми (наприклад, спотворений вивід на деяких GPU AMD через помилку драйвера Vulkan). Режим CPU повільніший, але надійніший."
@@ -228,13 +226,17 @@
           "copy_latest_history": {
             "name": "Copy Latest History",
             "description": "Copies the latest transcription entry to your clipboard."
+          },
+          "pause": {
+            "name": "Сполучення для паузи",
+            "description": "Призупиняє або продовжує поточний запис."
           }
         },
         "errors": {
-          "restore": "Не вдалося відновити початкове скорочення",
           "set": "Не вдалося встановити скорочення: {{error}}",
-          "reset": "Не вдалося скинути скорочення до початкового значення"
-        }
+          "inUse": "Це сполучення вже використовується для іншої дії."
+        },
+        "captureHint": "Натисніть нове сполучення. Клацніть деінде, щоб скасувати."
       },
       "language": {
         "title": "Мова",
@@ -242,10 +244,6 @@
         "searchPlaceholder": "Пошук мов...",
         "noResults": "Мов не знайдено",
         "auto": "Авто"
-      },
-      "pushToTalk": {
-        "label": "Утримувати для запису (Push To Talk)",
-        "description": "Утримуйте для запису, відпустіть для зупинки"
       },
       "transcribeFile": {
         "title": "Transcribe File",
@@ -286,20 +284,15 @@
       },
       "yourModels": "Завантажені моделі",
       "availableModels": "Доступні для завантаження",
-      "downloaded": "Downloaded",
-      "available": "Available to Download",
       "deleteConfirm": "Ви впевнені, що хочете видалити {{modelName}}? Вам потрібно буде завантажити її знову, щоб використовувати.",
       "deleteActiveConfirm": "{{modelName}} — ваша активна модель. Видалення зупинить транскрипцію, доки ви не оберете нову модель. Ви впевнені?",
       "deleteTitle": "Видалити модель",
       "filters": {
-        "allLanguages": "Усі мови",
-        "streaming": "Фільтрувати моделі з підтримкою транскрипції в реальному часі",
-        "translation": "Фільтрувати моделі з підтримкою перекладу англійською"
+        "allLanguages": "Усі мови"
       },
       "searchPlaceholder": "Search models...",
       "noModelsMatch": "Жодна модель не відповідає цьому фільтру.",
       "processingModels": {
-        "title": "Processing Models",
         "description": "Save LLM models for use in post-processing actions.",
         "noModels": "No processing models saved yet. Add one to use in your actions.",
         "addModel": "Add Processing Model",
@@ -311,18 +304,18 @@
         "save": "Save",
         "cancel": "Cancel",
         "fetchModels": "Fetch models",
-        "alreadySaved": "This model is already saved."
+        "fetchError": "Не вдалося отримати список моделей.",
+        "saveError": "Не вдалося оновити збережені моделі."
       },
       "rescan": {
         "label": "Пересканувати",
         "tooltip": "Пересканувати моделі, додані до папки моделей або кешу Hugging Face поза межами Phonara"
-      }
+      },
+      "deleteError": "Не вдалося видалити цю модель."
     },
     "sound": {
       "title": "Звук",
       "microphone": {
-        "title": "Мікрофон",
-        "description": "Оберіть бажаний мікрофон",
         "placeholder": "Оберіть мікрофон...",
         "loading": "Завантаження...",
         "priority": {
@@ -398,8 +391,7 @@
         "output": "Вивід",
         "transcription": "Транскрипція",
         "history": "Історія",
-        "experimental": "Експериментальне",
-        "cloudModels": "Cloud Models"
+        "experimental": "Експериментальне"
       },
       "experimentalToggle": {
         "label": "Експериментальні функції",
@@ -435,17 +427,6 @@
         "description": "Відображати значок Phonara у системному треї."
       },
       "overlay": {
-        "title": "Позиція оверлею",
-        "description": "Показувати візуальний оверлей під час запису та транскрипції. На Linux рекомендовано «Немає»",
-        "options": {
-          "none": "Немає",
-          "bottom": "Внизу",
-          "top": "Вгорі"
-        },
-        "highVisibility": {
-          "label": "High Visibility Overlay",
-          "description": "Add a red border to the recording overlay for better visibility."
-        },
         "borderColor": {
           "label": "Border Color",
           "description": "Custom border color for the recording overlay."
@@ -574,17 +555,7 @@
         "warningNonWhisper": "This prompt only applies to Whisper models. Your current model uses a different engine.",
         "warningAutoLanguage": "With auto language detection, the prompt may not match the detected language.",
         "presets": "Language presets",
-        "presetNone": "None",
-        "presetEnglish": "English",
-        "presetSpanish": "Spanish",
-        "presetFrench": "French",
-        "presetGerman": "German",
-        "presetPortuguese": "Portuguese",
-        "presetItalian": "Italian",
-        "presetRussian": "Russian",
-        "presetJapanese": "Japanese",
-        "presetChineseSimplified": "Chinese (Simplified)",
-        "presetChineseTraditional": "Chinese (Traditional)"
+        "presetNone": "None"
       },
       "voiceActivityDetection": {
         "title": "Виявлення голосової активності",
@@ -608,7 +579,6 @@
         "title": "Гаряча клавіша"
       },
       "api": {
-        "title": "API (сумісний з OpenAI)",
         "provider": {
           "title": "Провайдер",
           "description": "Оберіть OpenAI-сумісного провайдера"
@@ -672,20 +642,16 @@
           "title": "Обраний промпт",
           "description": "Оберіть шаблон для покращення транскрипцій або створіть новий. Використовуйте ${output} у тексті промпта для посилання на захоплену транскрипцію."
         },
-        "noPrompts": "Немає доступних промптів",
-        "selectPrompt": "Оберіть промпт",
         "createNew": "Створити новий промпт",
         "promptLabel": "Назва промпта",
         "promptLabelPlaceholder": "Введіть назву промпта",
         "promptInstructions": "Інструкції промпта",
         "promptInstructionsPlaceholder": "Напишіть інструкції для виконання після транскрипції. Приклад: Покращити граматику та ясність для наступного тексту: ${output}",
-        "promptTip": "Порада: Використовуйте <code>${output}</code> для вставки транскрибованого тексту у ваш промпт.",
         "updatePrompt": "Оновити промпт",
         "deletePrompt": "Видалити промпт",
         "createPrompt": "Створити промпт",
-        "cancel": "Скасувати",
-        "selectToEdit": "Оберіть промпт вище для перегляду та редагування його деталей.",
-        "createFirst": "Натисніть «Створити новий промпт» вище, щоб створити ваш перший промпт постобробки."
+        "deleteConfirm": "Остаточно видалити промпт «{{name}}»?",
+        "saveError": "Не вдалося зберегти промпти."
       },
       "title": "Post Processing"
     },
@@ -699,54 +665,13 @@
       "unsave": "Видалити зі збережених",
       "delete": "Видалити запис",
       "deleteError": "Не вдалося видалити запис. Спробуйте ще раз.",
-      "reprocess": "Reprocess with different model",
-      "reprocessing": "Reprocessing...",
-      "selectModel": "Select model",
-      "originalTranscript": "Original",
-      "postProcessed": "Post-processed",
-      "action": "Action {{key}}",
       "retranscribe": "Перетранскрибувати",
       "retranscribeError": "Не вдалося перетранскрибувати. Будь ласка, спробуйте ще раз.",
       "transcribing": "Транскрибування...",
-      "transcriptionFailed": "Транскрипція не вдалася. Ви можете перетранскрибувати за допомогою іконки повтору."
-    },
-    "gemini": {
-      "title": "Gemini API",
-      "description": "Use Google's Gemini API for cloud-based transcription. Requires an API key.",
-      "apiKey": "API Key",
-      "apiKeyPlaceholder": "Enter your Gemini API key",
-      "model": "Model",
-      "modelDescription": "Select which Gemini model to use for transcription",
-      "apiKeyRequired": "API Key Required",
-      "apiKeyRequiredDescription": "Enter your Google Gemini API key to use cloud transcription.",
-      "selectModel": "Gemini Model",
-      "models": {
-        "gemini-2.0-flash": "Gemini 2.0 Flash (Free: 1500 req/day)",
-        "gemini-2.0-flash-lite": "Gemini 2.0 Flash Lite (Free: 1500 req/day)",
-        "gemini-2.5-flash": "Gemini 2.5 Flash (Free: 20 req/day)",
-        "gemini-2.5-pro": "Gemini 2.5 Pro (Free: 25 req/day)",
-        "gemini-1.5-flash": "Gemini 1.5 Flash (Free: 1500 req/day)"
-      },
-      "save": "Save",
-      "cancel": "Cancel"
-    },
-    "openai": {
-      "title": "OpenAI API",
-      "description": "Use OpenAI's API for cloud-based transcription. Requires an API key.",
-      "apiKey": "API Key",
-      "apiKeyPlaceholder": "Enter your OpenAI API key",
-      "model": "Model",
-      "modelDescription": "Select which OpenAI model to use for transcription",
-      "apiKeyRequired": "API Key Required",
-      "apiKeyRequiredDescription": "Enter your OpenAI API key to use cloud transcription (paid: ~$0.003/min).",
-      "selectModel": "OpenAI Model",
-      "models": {
-        "gpt-4o-mini-transcribe": "GPT-4o Mini Transcribe (cheapest, ~$0.003/min)",
-        "gpt-4o-transcribe": "GPT-4o Transcribe (best quality, ~$0.006/min)",
-        "whisper-1": "Whisper-1 (legacy, ~$0.006/min)"
-      },
-      "save": "Save",
-      "cancel": "Cancel"
+      "transcriptionFailed": "Транскрипція не вдалася. Ви можете перетранскрибувати за допомогою іконки повтору.",
+      "deleteConfirm": "Остаточно видалити це диктування і його запис?",
+      "loadError": "Не вдалося завантажити історію.",
+      "openFolderError": "Не вдалося відкрити теку записів."
     },
     "debug": {
       "title": "Дебаг",
@@ -792,7 +717,8 @@
       "historyLimit": {
         "title": "Ліміт історії",
         "description": "Максимальна кількість записів в історії",
-        "entries": "записів"
+        "entries": "записів",
+        "lowerConfirm": "Старіші диктування понад цей ліміт буде остаточно видалено під час наступного запису. Збережені залишаться."
       },
       "recordingRetention": {
         "title": "Автовидалення записів",
@@ -802,7 +728,8 @@
         "days3": "Через 3 дні",
         "weeks2": "Через 2 тижні",
         "months3": "Через 3 місяці",
-        "placeholder": "Оберіть період зберігання..."
+        "placeholder": "Оберіть період зберігання...",
+        "confirm": "Диктування поза цим правилом буде остаточно видалено під час наступного запису. Збережені залишаться."
       },
       "recordingsDirectory": {
         "title": "Recordings Directory",
@@ -837,11 +764,6 @@
         "title": "Реалізація клавіатури",
         "description": "Оберіть бекенд для клавіатурних скорочень.",
         "bindingsReset": "Клавіатурні скорочення були несумісні та скинуті до значень за замовчуванням"
-      },
-      "paths": {
-        "appData": "Дані програми:",
-        "models": "Моделі:",
-        "settings": "Налаштування:"
       },
       "pasteDelay": {
         "title": "Затримка вставки (до)",
@@ -928,7 +850,8 @@
         "export": "Export",
         "import": "Import",
         "exportSuccess": "Settings exported successfully",
-        "importSuccess": "Settings imported successfully"
+        "importSuccess": "Settings imported successfully",
+        "error": "Не вдалося перенести налаштування"
       },
       "sourceCode": {
         "title": "Вихідний код",
@@ -942,20 +865,12 @@
       },
       "acknowledgments": {
         "title": "Подяки",
-        "whisper": {
-          "title": "Whisper.cpp",
-          "description": "High-performance inference of OpenAI's Whisper automatic speech recognition model",
-          "details": "Phonara uses Whisper.cpp for fast, local speech-to-text processing. Thanks to the amazing work by Georgi Gerganov and contributors."
-        },
         "ggml": {
           "title": "ggml",
           "description": "Високопродуктивний інференс моделі автоматичного розпізнавання мовлення Whisper від OpenAI",
           "details": "Phonara використовує ggml для швидкої локальної обробки мовлення в текст. Дякуємо за чудову роботу Георгію Герганову та контриб'юторам."
         }
       }
-    },
-    "postprocessing": {
-      "title": "Post Processing"
     }
   },
   "footer": {
@@ -974,7 +889,8 @@
     "restartFailed": "Update installed, but restart failed",
     "updateInstallFailed": "Failed to install update",
     "portableUpdateBrowseMessage": "Портативні встановлення не можна оновити автоматично. Завантажте найновішу версію для вашої системи зі сторінки GitHub Releases та встановіть її в ту саму теку — ваша тека Data/ (налаштування, моделі, записи) залишиться на місці.",
-    "portableUpdateBrowseButton": "Відкрити GitHub Releases"
+    "portableUpdateBrowseButton": "Відкрити GitHub Releases",
+    "restart": "Перезапустити для оновлення"
   },
   "whatsNew": {
     "title": "New in Phonara v{{version}}"
@@ -986,22 +902,19 @@
     "close": "Закрити",
     "open": "Відкрити",
     "default": "За замовчуванням",
-    "enabled": "Увімкнено",
-    "disabled": "Вимкнено",
-    "on": "Увімк.",
-    "off": "Вимк.",
-    "yes": "Так",
-    "no": "Ні",
     "noOptionsFound": "Опцій не знайдено",
     "clear": "Clear",
     "reset": "Reset",
-    "copy": "Копіювати"
+    "copy": "Копіювати",
+    "moreInformation": "Докладніше",
+    "selectOption": "Виберіть варіант…",
+    "retry": "Спробувати знову",
+    "play": "Відтворити",
+    "pause": "Призупинити"
   },
   "accessibility": {
-    "permissionsRequired": "Потрібні права доступу",
     "permissionsDescription": "Phonara потребує дозволи доступності для введення транскрибованого тексту.",
-    "openSettings": "Відкрити Системні налаштування",
-    "dismiss": "Закрити"
+    "openSettings": "Відкрити Системні налаштування"
   },
   "errors": {
     "loadDirectory": "Помилка завантаження папки: {{error}}",
@@ -1021,42 +934,34 @@
     "pasteFailed": "Не вдалося вставити текст до активної програми.",
     "transcriptionFailedTitle": "Помилка транскрипції",
     "microphoneDisconnectedTitle": "Microphone disconnected",
-    "microphoneDisconnected": "Dictation was interrupted. Phonara keeps the audio already captured and will try to transcribe it. The next available microphone will be used for your next dictation."
-  },
-  "appLanguage": {
-    "title": "Мова інтерфейсу",
-    "description": "Змінити мову інтерфейсу Phonara"
+    "microphoneDisconnected": "Dictation was interrupted. Phonara keeps the audio already captured and will try to transcribe it. The next available microphone will be used for your next dictation.",
+    "unknown": "Невідома помилка",
+    "settingSaveFailed": "Не вдалося зберегти це налаштування. Попереднє значення відновлено."
   },
   "overlay": {
     "transcribing": "Обробка...",
     "processing": "Постобробка...",
-    "cancelConfirm": "Esc again to cancel",
-    "pause": "Pause recording",
-    "resume": "Resume recording",
-    "cancel": "Cancel recording"
+    "pause": "Призупинити запис",
+    "resume": "Продовжити запис",
+    "cancel": "Скасувати запис"
   },
   "progressBar": {
     "downloading": "{{count}} downloading...",
     "downloadingSingle": "Downloading..."
   },
-  "theme": {
-    "title": "Тема застосунку",
-    "description": "Виберіть, чи має Phonara слідувати темі системи, чи залишатися світлою або темною",
-    "options": {
-      "system": "Системна",
-      "light": "Світла",
-      "dark": "Темна"
-    }
-  },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} може блокувати 1 комбінацію клавіш",
-    "blockedWithCulprit_other": "{{name}} може блокувати {{count}} комбінацій клавіш",
+    "blockedWithCulprit_other": "{{name}} може блокувати сполучення клавіш (усього: {{count}})",
     "blockedNoCulprit_one": "macOS тимчасово блокує 1 комбінацію клавіш",
-    "blockedNoCulprit_other": "macOS тимчасово блокує {{count}} комбінацій клавіш",
+    "blockedNoCulprit_other": "macOS тимчасово блокує сполучення клавіш (усього: {{count}})",
     "recorderBlockedWithCulprit": "{{name}} може блокувати зміну комбінацій клавіш",
     "recorderBlockedNoCulprit": "macOS тимчасово блокує зміну комбінацій клавіш",
     "learnMore": "Як це виправити",
     "recorderBlocked": "Зараз неможливо записати комбінацію — Secure Input у macOS блокує події клавіш. Спершу усуньте попередження про Secure Input.",
     "dismiss": "Приховати"
+  },
+  "appLanguage": {
+    "title": "Мова інтерфейсу",
+    "description": "Змінити мову інтерфейсу Phonara"
   }
 }

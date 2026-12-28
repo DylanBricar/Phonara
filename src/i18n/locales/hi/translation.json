@@ -172,8 +172,7 @@
       "languageCount": "{{total}} भाषाएं",
       "languageOnly": "केवल {{language}}",
       "translation": "अंग्रेज़ी में अनुवाद कर सकता है",
-      "translate": "अनुवाद करें",
-      "streaming": "बोलते समय लाइव ट्रांसक्रिप्शन दिखाता है"
+      "translate": "अनुवाद करें"
     },
     "statusCheckFailed": "Failed to check model status",
     "loadFailed": "Failed to load model",
@@ -182,7 +181,6 @@
   "settings": {
     "modelSettings": {
       "title": "{{model}} सेटिंग",
-      "noSettingsNeeded": "This model works automatically with no configuration needed.",
       "gpuAcceleration": {
         "label": "GPU Acceleration",
         "description": "Use your graphics card for faster transcription. Disable this if you experience issues (e.g. garbled output on some AMD GPUs due to a Vulkan driver bug). CPU mode is slower but more reliable."
@@ -217,14 +215,18 @@
           "copy_latest_history": {
             "name": "Copy Latest History",
             "description": "Copies the latest transcription entry to your clipboard."
+          },
+          "pause": {
+            "name": "रोकने का शॉर्टकट",
+            "description": "मौजूदा रिकॉर्डिंग को रोकता या फिर से शुरू करता है।"
           }
         },
         "errors": {
-          "restore": "पहले वाला शॉर्टकट वापस नहीं लाया जा सका",
           "set": "शॉर्टकट सेट नहीं हो सका: {{error}}",
-          "reset": "शॉर्टकट को पहले जैसा रीसेट नहीं किया जा सका"
+          "inUse": "यह शॉर्टकट पहले से किसी दूसरी क्रिया के लिए उपयोग में है।"
         },
-        "clickToSet": "Click to set"
+        "clickToSet": "Click to set",
+        "captureHint": "नया शॉर्टकट दबाएँ। रद्द करने के लिए कहीं और क्लिक करें।"
       },
       "language": {
         "title": "भाषा",
@@ -246,10 +248,6 @@
           "push_to_talk": "जब तक आप शॉर्टकट दबाए रखते हैं, रिकॉर्डिंग होती है",
           "toggle": "रिकॉर्डिंग शुरू करने के लिए शॉर्टकट टैप करें, रोकने के लिए फिर से टैप करें"
         }
-      },
-      "pushToTalk": {
-        "label": "Push To Talk",
-        "description": "Hold to record, release to stop"
       },
       "transcribeFile": {
         "title": "Transcribe File",
@@ -277,9 +275,7 @@
       "deleteActiveConfirm": "{{modelName}} अभी इस्तेमाल में है. इसे हटाने पर ट्रांसक्रिप्शन तब तक रुका रहेगा, जब तक आप कोई नया मॉडल नहीं चुन लेते. क्या आप वाकई हटाना चाहते हैं?",
       "deleteTitle": "मॉडल हटाएं",
       "filters": {
-        "allLanguages": "सभी भाषाएं",
-        "streaming": "लाइव ट्रांसक्रिप्शन का समर्थन करने वाले मॉडल फ़िल्टर करें",
-        "translation": "अंग्रेज़ी में अनुवाद का समर्थन करने वाले मॉडल फ़िल्टर करें"
+        "allLanguages": "सभी भाषाएं"
       },
       "rescan": {
         "label": "फिर से स्कैन करें",
@@ -290,10 +286,7 @@
         "transcription": "Transcription",
         "processing": "Processing"
       },
-      "downloaded": "Downloaded",
-      "available": "Available to Download",
       "processingModels": {
-        "title": "Processing Models",
         "description": "Save LLM models for use in post-processing actions.",
         "noModels": "No processing models saved yet. Add one to use in your actions.",
         "addModel": "Add Processing Model",
@@ -305,14 +298,14 @@
         "save": "Save",
         "cancel": "Cancel",
         "fetchModels": "Fetch models",
-        "alreadySaved": "This model is already saved."
-      }
+        "fetchError": "मॉडल सूची प्राप्त नहीं हो सकी।",
+        "saveError": "सहेजे गए मॉडल अपडेट नहीं हो सके।"
+      },
+      "deleteError": "यह मॉडल हटाया नहीं जा सका।"
     },
     "sound": {
       "title": "आवाज़",
       "microphone": {
-        "title": "माइक्रोफ़ोन",
-        "description": "अपना पसंदीदा माइक्रोफ़ोन डिवाइस चुनें",
         "placeholder": "माइक्रोफ़ोन चुनें...",
         "loading": "लोड हो रहा है...",
         "priority": {
@@ -388,8 +381,7 @@
         "output": "आउटपुट",
         "transcription": "ट्रांसक्रिप्शन",
         "history": "इतिहास",
-        "experimental": "प्रायोगिक",
-        "cloudModels": "Cloud Models"
+        "experimental": "प्रायोगिक"
       },
       "experimentalToggle": {
         "label": "प्रायोगिक सुविधाएं",
@@ -441,17 +433,6 @@
             "bottom": "नीचे",
             "top": "ऊपर"
           }
-        },
-        "title": "Overlay Position",
-        "description": "Display visual feedback overlay during recording and transcription. On Linux 'None' is recommended.",
-        "options": {
-          "none": "None",
-          "bottom": "Bottom",
-          "top": "Top"
-        },
-        "highVisibility": {
-          "label": "High Visibility Overlay",
-          "description": "Add a red border to the recording overlay for better visibility."
         },
         "borderColor": {
           "label": "Border Color",
@@ -580,17 +561,7 @@
         "warningNonWhisper": "This prompt only applies to Whisper models. Your current model uses a different engine.",
         "warningAutoLanguage": "With auto language detection, the prompt may not match the detected language.",
         "presets": "Language presets",
-        "presetNone": "None",
-        "presetEnglish": "English",
-        "presetSpanish": "Spanish",
-        "presetFrench": "French",
-        "presetGerman": "German",
-        "presetPortuguese": "Portuguese",
-        "presetItalian": "Italian",
-        "presetRussian": "Russian",
-        "presetJapanese": "Japanese",
-        "presetChineseSimplified": "Chinese (Simplified)",
-        "presetChineseTraditional": "Chinese (Traditional)"
+        "presetNone": "None"
       }
     },
     "postProcessing": {
@@ -598,7 +569,6 @@
         "title": "हॉटकी"
       },
       "api": {
-        "title": "API (OpenAI संगत)",
         "provider": {
           "title": "प्रोवाइडर",
           "description": "कोई OpenAI-संगत प्रोवाइडर चुनें."
@@ -648,20 +618,16 @@
           "title": "चुना गया प्रॉम्प्ट",
           "description": "ट्रांसक्रिप्शन को बेहतर बनाने के लिए कोई टेम्पलेट चुनें या नया बनाएं. प्रॉम्प्ट टेक्स्ट में कैप्चर किए गए ट्रांसक्रिप्ट का इस्तेमाल करने के लिए ${output} लिखें."
         },
-        "noPrompts": "कोई प्रॉम्प्ट उपलब्ध नहीं है",
-        "selectPrompt": "कोई प्रॉम्प्ट चुनें",
         "createNew": "नया प्रॉम्प्ट बनाएं",
         "promptLabel": "प्रॉम्प्ट का लेबल",
         "promptLabelPlaceholder": "प्रॉम्प्ट का नाम डालें",
         "promptInstructions": "प्रॉम्प्ट के निर्देश",
         "promptInstructionsPlaceholder": "ट्रांसक्रिप्शन के बाद चलाने के लिए निर्देश लिखें. उदाहरण: इस टेक्स्ट का व्याकरण और स्पष्टता सुधारें: ${output}",
-        "promptTip": "सुझाव: अपने प्रॉम्प्ट में ट्रांसक्राइब किया गया टेक्स्ट डालने के लिए <code>${output}</code> का इस्तेमाल करें.",
         "updatePrompt": "प्रॉम्प्ट अपडेट करें",
         "deletePrompt": "प्रॉम्प्ट हटाएं",
         "createPrompt": "प्रॉम्प्ट बनाएं",
-        "cancel": "रद्द करें",
-        "selectToEdit": "जानकारी देखने और बदलाव करने के लिए, ऊपर कोई प्रॉम्प्ट चुनें.",
-        "createFirst": "अपना पहला पोस्ट-प्रोसेसिंग प्रॉम्प्ट बनाने के लिए, ऊपर 'नया प्रॉम्प्ट बनाएं' पर क्लिक करें."
+        "deleteConfirm": "क्या प्रॉम्प्ट “{{name}}” को हमेशा के लिए हटाएँ?",
+        "saveError": "प्रॉम्प्ट सहेजे नहीं जा सके।"
       },
       "cli": {
         "account": {
@@ -693,12 +659,9 @@
       "retranscribeError": "फिर से ट्रांसक्राइब नहीं किया जा सका. कृपया फिर से कोशिश करें.",
       "transcribing": "ट्रांसक्राइब हो रहा है...",
       "transcriptionFailed": "ट्रांसक्रिप्शन नहीं हो सका. आप रीट्राई आइकन से फिर से ट्रांसक्राइब कर सकते हैं.",
-      "reprocess": "Reprocess with different model",
-      "reprocessing": "Reprocessing...",
-      "selectModel": "Select model",
-      "originalTranscript": "Original",
-      "postProcessed": "Post-processed",
-      "action": "Action {{key}}"
+      "deleteConfirm": "क्या इस डिक्टेशन और इसकी रिकॉर्डिंग को हमेशा के लिए हटाएँ?",
+      "loadError": "इतिहास लोड नहीं हो सका।",
+      "openFolderError": "रिकॉर्डिंग फ़ोल्डर नहीं खुल सका।"
     },
     "debug": {
       "title": "डिबग",
@@ -744,7 +707,8 @@
       "historyLimit": {
         "title": "इतिहास की सीमा",
         "description": "ज़्यादा से ज़्यादा कितनी इतिहास एंट्री रखी जाएं",
-        "entries": "एंट्री"
+        "entries": "एंट्री",
+        "lowerConfirm": "इस सीमा से अधिक पुराने डिक्टेशन अगली रिकॉर्डिंग पर हमेशा के लिए हटा दिए जाएँगे। सहेजे गए डिक्टेशन बने रहेंगे।"
       },
       "recordingRetention": {
         "title": "रिकॉर्डिंग अपने आप हटाएं",
@@ -754,7 +718,8 @@
         "days3": "3 दिन बाद",
         "weeks2": "2 हफ़्ते बाद",
         "months3": "3 महीने बाद",
-        "placeholder": "कितने समय तक रखें, यह चुनें..."
+        "placeholder": "कितने समय तक रखें, यह चुनें...",
+        "confirm": "इस नियम से बाहर के डिक्टेशन अगली रिकॉर्डिंग पर हमेशा के लिए हटा दिए जाएँगे। सहेजे गए डिक्टेशन बने रहेंगे।"
       },
       "alwaysOnMicrophone": {
         "label": "हमेशा चालू माइक्रोफ़ोन",
@@ -780,11 +745,6 @@
         "title": "कीबोर्ड बैकएंड",
         "description": "कीबोर्ड शॉर्टकट का बैकएंड चुनें.",
         "bindingsReset": "कीबोर्ड शॉर्टकट संगत नहीं थे, इसलिए उन्हें डिफ़ॉल्ट पर रीसेट कर दिया गया"
-      },
-      "paths": {
-        "appData": "ऐप डेटा:",
-        "models": "मॉडल:",
-        "settings": "सेटिंग:"
       },
       "pasteDelay": {
         "title": "पेस्ट में देरी (पहले)",
@@ -866,11 +826,6 @@
           "title": "ggml",
           "description": "डिवाइस पर ही मशीन लर्निंग इन्फ़रेंस के लिए हाई-परफ़ॉर्मेंस टेंसर लाइब्रेरी",
           "details": "Phonara का लोकल स्पीच-टू-टेक्स्ट transcribe.cpp और ggml पर आधारित है. Georgi Gerganov और योगदान देने वालों के शानदार काम के लिए धन्यवाद."
-        },
-        "whisper": {
-          "title": "Whisper.cpp",
-          "description": "High-performance inference of OpenAI's Whisper automatic speech recognition model",
-          "details": "Phonara uses Whisper.cpp for fast, local speech-to-text processing. Thanks to the amazing work by Georgi Gerganov and contributors."
         }
       },
       "exportImport": {
@@ -879,7 +834,8 @@
         "export": "Export",
         "import": "Import",
         "exportSuccess": "Settings exported successfully",
-        "importSuccess": "Settings imported successfully"
+        "importSuccess": "Settings imported successfully",
+        "error": "सेटिंग्स स्थानांतरित नहीं की जा सकीं"
       }
     },
     "longAudioModel": {
@@ -891,44 +847,6 @@
       "thresholdDescription": "Switch to the long audio model when recording exceeds this duration.",
       "disabled": "Disabled",
       "seconds": "{{value}}s"
-    },
-    "gemini": {
-      "title": "Gemini API",
-      "description": "Use Google's Gemini API for cloud-based transcription. Requires an API key.",
-      "apiKey": "API Key",
-      "apiKeyPlaceholder": "Enter your Gemini API key",
-      "model": "Model",
-      "modelDescription": "Select which Gemini model to use for transcription",
-      "apiKeyRequired": "API Key Required",
-      "apiKeyRequiredDescription": "Enter your Google Gemini API key to use cloud transcription.",
-      "selectModel": "Gemini Model",
-      "models": {
-        "gemini-2.0-flash": "Gemini 2.0 Flash (Free: 1500 req/day)",
-        "gemini-2.0-flash-lite": "Gemini 2.0 Flash Lite (Free: 1500 req/day)",
-        "gemini-2.5-flash": "Gemini 2.5 Flash (Free: 20 req/day)",
-        "gemini-2.5-pro": "Gemini 2.5 Pro (Free: 25 req/day)",
-        "gemini-1.5-flash": "Gemini 1.5 Flash (Free: 1500 req/day)"
-      },
-      "save": "Save",
-      "cancel": "Cancel"
-    },
-    "openai": {
-      "title": "OpenAI API",
-      "description": "Use OpenAI's API for cloud-based transcription. Requires an API key.",
-      "apiKey": "API Key",
-      "apiKeyPlaceholder": "Enter your OpenAI API key",
-      "model": "Model",
-      "modelDescription": "Select which OpenAI model to use for transcription",
-      "apiKeyRequired": "API Key Required",
-      "apiKeyRequiredDescription": "Enter your OpenAI API key to use cloud transcription (paid: ~$0.003/min).",
-      "selectModel": "OpenAI Model",
-      "models": {
-        "gpt-4o-mini-transcribe": "GPT-4o Mini Transcribe (cheapest, ~$0.003/min)",
-        "gpt-4o-transcribe": "GPT-4o Transcribe (best quality, ~$0.006/min)",
-        "whisper-1": "Whisper-1 (legacy, ~$0.006/min)"
-      },
-      "save": "Save",
-      "cancel": "Cancel"
     },
     "appearance": {
       "title": "Appearance",
@@ -953,9 +871,6 @@
         "system": "System"
       },
       "overlay": "Overlay"
-    },
-    "postprocessing": {
-      "title": "Post Processing"
     }
   },
   "footer": {
@@ -974,7 +889,8 @@
     "portableUpdateBrowseButton": "GitHub Releases खोलें",
     "updateCheckFailed": "Failed to check for updates",
     "restartFailed": "Update installed, but restart failed",
-    "updateInstallFailed": "Failed to install update"
+    "updateInstallFailed": "Failed to install update",
+    "restart": "अपडेट के लिए पुनः आरंभ करें"
   },
   "whatsNew": {
     "title": "Phonara v{{version}} में नया क्या है"
@@ -989,19 +905,16 @@
     "clear": "मिटाएं",
     "noOptionsFound": "कोई विकल्प नहीं मिला",
     "default": "Default",
-    "enabled": "Enabled",
-    "disabled": "Disabled",
-    "on": "On",
-    "off": "Off",
-    "yes": "Yes",
-    "no": "No",
-    "reset": "Reset"
+    "reset": "Reset",
+    "moreInformation": "अधिक जानकारी",
+    "selectOption": "एक विकल्प चुनें…",
+    "retry": "फिर से प्रयास करें",
+    "play": "चलाएँ",
+    "pause": "रोकें"
   },
   "accessibility": {
     "permissionsDescription": "ट्रांसक्राइब किया गया टेक्स्ट टाइप करने के लिए, Phonara को ऐक्सेसिबिलिटी अनुमतियों की ज़रूरत है.",
-    "openSettings": "सिस्टम सेटिंग खोलें",
-    "permissionsRequired": "Accessibility Permissions Required",
-    "dismiss": "Dismiss"
+    "openSettings": "सिस्टम सेटिंग खोलें"
   },
   "errors": {
     "loadDirectory": "फ़ोल्डर लोड करने में गड़बड़ी: {{error}}",
@@ -1021,28 +934,16 @@
     "pasteFailed": "खुले हुए ऐप्लिकेशन में टेक्स्ट पेस्ट नहीं किया जा सका.",
     "transcriptionFailedTitle": "ट्रांसक्रिप्शन नहीं हो सका",
     "microphoneDisconnectedTitle": "Microphone disconnected",
-    "microphoneDisconnected": "Dictation was interrupted. Phonara keeps the audio already captured and will try to transcribe it. The next available microphone will be used for your next dictation."
-  },
-  "appLanguage": {
-    "title": "ऐप्लिकेशन की भाषा",
-    "description": "Phonara इंटरफ़ेस की भाषा बदलें"
-  },
-  "theme": {
-    "title": "ऐप्लिकेशन थीम",
-    "description": "चुनें कि Phonara आपकी सिस्टम थीम के हिसाब से चले या हमेशा लाइट या डार्क रहे",
-    "options": {
-      "system": "सिस्टम",
-      "light": "लाइट",
-      "dark": "डार्क"
-    }
+    "microphoneDisconnected": "Dictation was interrupted. Phonara keeps the audio already captured and will try to transcribe it. The next available microphone will be used for your next dictation.",
+    "unknown": "अज्ञात त्रुटि",
+    "settingSaveFailed": "यह सेटिंग सहेजी नहीं जा सकी। पिछला मान वापस कर दिया गया है।"
   },
   "overlay": {
     "transcribing": "ट्रांसक्राइब हो रहा है...",
     "processing": "प्रोसेस हो रहा है...",
-    "cancelConfirm": "Esc again to cancel",
-    "pause": "Pause recording",
-    "resume": "Resume recording",
-    "cancel": "Cancel recording"
+    "pause": "रिकॉर्डिंग रोकें",
+    "resume": "रिकॉर्डिंग फिर शुरू करें",
+    "cancel": "रिकॉर्डिंग रद्द करें"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} शायद 1 शॉर्टकट को ब्लॉक कर रहा है",
@@ -1058,5 +959,9 @@
   "progressBar": {
     "downloading": "{{count}} downloading...",
     "downloadingSingle": "Downloading..."
+  },
+  "appLanguage": {
+    "title": "ऐप्लिकेशन की भाषा",
+    "description": "Phonara इंटरफ़ेस की भाषा बदलें"
   }
 }
