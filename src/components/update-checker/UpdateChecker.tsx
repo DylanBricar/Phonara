@@ -7,6 +7,8 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { toast } from "sonner";
 import { arch, platform } from "@tauri-apps/plugin-os";
 import { ProgressBar } from "../shared";
+import { Button } from "../ui/Button";
+import { Dialog } from "../ui/Dialog";
 import { useSettings } from "../../hooks/useSettings";
 import { commands } from "../../bindings";
 import {
@@ -39,7 +41,14 @@ const closeUpdate = async (update: { close: () => Promise<void> }) => {
 
 const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
   const { t } = useTranslation();
-  const [updatePhase, setUpdatePhase] = useState<UpdatePhase>("idle");
+  const [updatePhase, setPhase] = useState<UpdatePhase>("idle");
+  // The tray event listener outlives a render: it needs the current phase, or
+  // it would start a check in the middle of an installation.
+  const updatePhaseRef = useRef<UpdatePhase>("idle");
+  const setUpdatePhase = (phase: UpdatePhase) => {
+    updatePhaseRef.current = phase;
+    setPhase(phase);
+  };
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const [downloadProgress, setDownloadProgress] = useState(0);
   const [showUpToDate, setShowUpToDate] = useState(false);
@@ -101,7 +110,7 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
   }, [settingsLoaded, updateChecksEnabled]);
 
   const checkForUpdates = async () => {
-    if (!updateChecksEnabled || isChecking) return;
+    if (!updateChecksEnabled || updatePhaseRef.current !== "idle") return;
 
     try {
       setUpdatePhase("checking");
@@ -206,7 +215,6 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
       const update = await check();
 
       if (!update) {
-        console.log("No update available during install attempt");
         setUpdateAvailable(false);
         setShowUpToDate(true);
         setUpdatePhase("idle");
@@ -274,39 +282,30 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
 
   return (
     <>
-      {showPortableUpdateDialog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="bg-background border border-mid-gray/20 rounded-lg p-6 max-w-md w-full mx-4 space-y-4">
-            <h2 className="text-base font-semibold">
-              {t("footer.portableUpdateTitle")}
-            </h2>
-            <p className="text-sm text-text/70">
-              {hasDirectInstaller
-                ? t("footer.portableUpdateMessage")
-                : t("footer.portableUpdateBrowseMessage")}
-            </p>
-            <div className="flex gap-2 justify-end">
-              <button
-                className="px-3 py-1.5 text-sm rounded border border-mid-gray/20 hover:bg-mid-gray/10 transition-colors"
-                onClick={() => setShowPortableUpdateDialog(false)}
-              >
-                {t("common.close")}
-              </button>
-              <button
-                className="px-3 py-1.5 text-sm rounded bg-logo-primary text-white hover:bg-logo-primary/80 transition-colors"
-                onClick={() => {
-                  openUrl(portableInstallerUrl);
-                  setShowPortableUpdateDialog(false);
-                }}
-              >
-                {hasDirectInstaller
-                  ? t("footer.portableUpdateButton")
-                  : t("footer.portableUpdateBrowseButton")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Dialog
+        open={showPortableUpdateDialog}
+        onOpenChange={setShowPortableUpdateDialog}
+        title={t("footer.portableUpdateTitle")}
+        closeLabel={t("common.close")}
+        footer={
+          <Button
+            onClick={() => {
+              void openUrl(portableInstallerUrl);
+              setShowPortableUpdateDialog(false);
+            }}
+          >
+            {hasDirectInstaller
+              ? t("footer.portableUpdateButton")
+              : t("footer.portableUpdateBrowseButton")}
+          </Button>
+        }
+      >
+        <p className="text-sm text-text/80">
+          {hasDirectInstaller
+            ? t("footer.portableUpdateMessage")
+            : t("footer.portableUpdateBrowseMessage")}
+        </p>
+      </Dialog>
       <div className={`flex items-center gap-3 ${className}`}>
         {isUpdateClickable ? (
           <button
@@ -314,7 +313,7 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
             disabled={isUpdateDisabled}
             className={`transition-colors disabled:opacity-50 tabular-nums ${
               updateAvailable
-                ? "text-logo-primary hover:text-logo-primary/80 font-medium"
+                ? "text-accent-text font-medium"
                 : "text-text/60 hover:text-text/80"
             }`}
           >
