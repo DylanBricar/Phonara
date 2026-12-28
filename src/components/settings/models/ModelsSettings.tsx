@@ -1,11 +1,11 @@
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Search, X } from "lucide-react";
+import { RefreshCcw, Search, X } from "lucide-react";
 import { ask } from "@tauri-apps/plugin-dialog";
+import { toast } from "sonner";
 import type { ModelCardStatus } from "@/components/onboarding";
 import { ModelCard } from "@/components/onboarding";
 import { useModelStore } from "@/stores/modelStore";
-import { useSettings } from "@/hooks/useSettings";
 import type { ModelInfo } from "@/bindings";
 import {
   getTranslatedModelName,
@@ -13,7 +13,6 @@ import {
 } from "@/lib/utils/modelTranslation";
 import { supportsLanguageCode } from "@/lib/constants/languages";
 import { ProcessingModelsSection } from "./ProcessingModelsSection";
-import { GeminiKeyDialog, OpenaiKeyDialog } from "./ApiKeyDialogs";
 import { LanguageFilterDropdown } from "./LanguageFilterDropdown";
 
 const modelSupportsLanguage = (model: ModelInfo, langCode: string): boolean => {
@@ -33,13 +32,6 @@ export const ModelsSettings: React.FC = () => {
   const [languageFilter, setLanguageFilter] = useState("all");
   const [modelSearchQuery, setModelSearchQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const [showGeminiKeyDialog, setShowGeminiKeyDialog] = useState(false);
-  const [geminiKeyInput, setGeminiKeyInput] = useState("");
-  const [geminiModelInput, setGeminiModelInput] = useState("");
-  const [showOpenaiKeyDialog, setShowOpenaiKeyDialog] = useState(false);
-  const [openaiKeyInput, setOpenaiKeyInput] = useState("");
-  const [openaiModelInput, setOpenaiModelInput] = useState("");
-  const { getSetting, updateSetting } = useSettings();
   const {
     models,
     currentModel,
@@ -57,11 +49,6 @@ export const ModelsSettings: React.FC = () => {
     rescanLocalModels,
   } = useModelStore();
 
-  const geminiApiKey = getSetting("gemini_api_key") as string | undefined;
-  const hasGeminiKey = !!geminiApiKey && geminiApiKey.length > 0;
-  const openaiApiKey = getSetting("openai_api_key") as string | undefined;
-  const hasOpenaiKey = !!openaiApiKey && openaiApiKey.length > 0;
-
   const getModelStatus = (modelId: string): ModelCardStatus => {
     if (modelId in extractingModels) {
       return "extracting";
@@ -76,74 +63,16 @@ export const ModelsSettings: React.FC = () => {
       return "switching";
     }
     const model = models.find((m: ModelInfo) => m.id === modelId);
-    if (
-      modelId !== "gemini-api" &&
-      modelId !== "openai-api" &&
-      !model?.is_downloaded
-    ) {
-      return "downloadable";
-    }
-    if (modelId === currentModel) {
-      if (modelId === "gemini-api" && !hasGeminiKey) return "available";
-      if (modelId === "openai-api" && !hasOpenaiKey) return "available";
-      return "active";
-    }
-    if (model?.is_downloaded) return "available";
-    return "downloadable";
+    if (!model?.is_downloaded) return "downloadable";
+    return modelId === currentModel ? "active" : "available";
   };
 
   const handleModelSelect = async (modelId: string) => {
-    if (modelId === "gemini-api") {
-      setGeminiKeyInput(hasGeminiKey ? geminiApiKey || "" : "");
-      setGeminiModelInput(
-        (getSetting("gemini_model") as string) || "gemini-2.0-flash",
-      );
-      setShowGeminiKeyDialog(true);
-      return;
-    }
-    if (modelId === "openai-api") {
-      setOpenaiKeyInput(hasOpenaiKey ? openaiApiKey || "" : "");
-      setOpenaiModelInput(
-        (getSetting("openai_model") as string) || "gpt-4o-mini-transcribe",
-      );
-      setShowOpenaiKeyDialog(true);
-      return;
-    }
     setSwitchingModelId(modelId);
     try {
-      await selectModel(modelId);
-    } finally {
-      setSwitchingModelId(null);
-    }
-  };
-
-  const handleGeminiKeySave = async () => {
-    const key = geminiKeyInput.trim();
-    if (!key) return;
-    await updateSetting("gemini_api_key", key);
-    if (geminiModelInput) {
-      await updateSetting("gemini_model", geminiModelInput);
-    }
-    setShowGeminiKeyDialog(false);
-    setSwitchingModelId("gemini-api");
-    try {
-      await selectModel("gemini-api");
-    } finally {
-      setSwitchingModelId(null);
-    }
-  };
-
-  const handleOpenaiKeySave = async () => {
-    const key = openaiKeyInput.trim();
-    if (!key) return;
-    await updateSetting("openai_api_key", key);
-    if (openaiModelInput) {
-      await updateSetting("openai_model", openaiModelInput);
-    }
-    setShowOpenaiKeyDialog(false);
-    setSwitchingModelId("openai-api");
-    try {
-      await selectModel("openai-api");
+      if (!(await selectModel(modelId))) {
+        toast.error(t("modelSelector.switchFailed"));
+      }
     } finally {
       setSwitchingModelId(null);
     }
@@ -172,10 +101,8 @@ export const ModelsSettings: React.FC = () => {
         },
       );
 
-      if (confirmed) {
-        try {
-          await deleteModel(modelId);
-        } catch {}
+      if (confirmed && !(await deleteModel(modelId))) {
+        toast.error(t("settings.models.deleteError"));
       }
     },
     [models, currentModel, t, deleteModel],
@@ -183,9 +110,7 @@ export const ModelsSettings: React.FC = () => {
 
   const handleModelCancel = useCallback(
     async (modelId: string) => {
-      try {
-        await cancelDownload(modelId);
-      } catch {}
+      await cancelDownload(modelId);
     },
     [cancelDownload],
   );
@@ -221,15 +146,11 @@ export const ModelsSettings: React.FC = () => {
     const available: ModelInfo[] = [];
 
     for (const model of filteredModels) {
-      const isCloudWithoutKey =
-        (model.id === "gemini-api" && !hasGeminiKey) ||
-        (model.id === "openai-api" && !hasOpenaiKey);
       if (
-        !isCloudWithoutKey &&
-        (model.is_custom ||
-          model.is_downloaded ||
-          model.id in downloadingModels ||
-          model.id in extractingModels)
+        model.is_custom ||
+        model.is_downloaded ||
+        model.id in downloadingModels ||
+        model.id in extractingModels
       ) {
         downloaded.push(model);
       } else {
@@ -245,14 +166,7 @@ export const ModelsSettings: React.FC = () => {
     });
 
     return { downloadedModels: downloaded, availableModels: available };
-  }, [
-    filteredModels,
-    downloadingModels,
-    extractingModels,
-    currentModel,
-    hasGeminiKey,
-    hasOpenaiKey,
-  ]);
+  }, [filteredModels, downloadingModels, extractingModels, currentModel]);
 
   if (loading) {
     return (
@@ -270,15 +184,21 @@ export const ModelsSettings: React.FC = () => {
         <h1 className="text-xl font-semibold mb-2">
           {t("settings.models.title")}
         </h1>
-        <div className="flex gap-1 mt-3 p-0.5 bg-mid-gray/10 rounded-lg w-fit">
+        <div
+          role="group"
+          aria-label={t("settings.models.title")}
+          className="flex gap-1 mt-3 p-0.5 bg-mid-gray/10 rounded-lg w-fit"
+        >
           {(["transcription", "processing"] as const).map((tab) => (
             <button
               key={tab}
+              type="button"
+              aria-pressed={activeTab === tab}
               onClick={() => setActiveTab(tab)}
               className={`px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${
                 activeTab === tab
                   ? "bg-background text-text shadow-sm"
-                  : "text-text/50 hover:text-text/70"
+                  : "text-text/60 hover:text-text/70"
               }`}
             >
               {t(`settings.models.tabs.${tab}`)}
@@ -289,7 +209,7 @@ export const ModelsSettings: React.FC = () => {
 
       {activeTab === "processing" && <ProcessingModelsSection />}
 
-      {activeTab === "transcription" && filteredModels.length > 0 ? (
+      {activeTab === "transcription" && (
         <div className="space-y-6">
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
@@ -298,14 +218,15 @@ export const ModelsSettings: React.FC = () => {
               </h2>
               <div className="flex items-center gap-2">
                 <div className="relative">
-                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-text/40" />
+                  <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-text/60" />
                   <input
                     ref={searchInputRef}
                     type="text"
                     value={modelSearchQuery}
                     onChange={(e) => setModelSearchQuery(e.target.value)}
+                    aria-label={t("settings.models.searchPlaceholder")}
                     placeholder={t("settings.models.searchPlaceholder")}
-                    className="h-8 w-48 rounded-md border border-border bg-background pl-8 pr-8 text-xs text-text placeholder:text-text/40 focus:outline-none focus:ring-1 focus:ring-logo-primary"
+                    className="h-8 w-48 rounded-md border border-mid-gray/40 bg-background ps-8 pe-8 text-xs text-text placeholder:text-text/60 focus:outline-none focus:ring-1 focus:ring-logo-primary"
                   />
                   {modelSearchQuery && (
                     <button
@@ -313,7 +234,7 @@ export const ModelsSettings: React.FC = () => {
                         setModelSearchQuery("");
                         searchInputRef.current?.focus();
                       }}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-text/40 hover:text-text/70"
+                      className="absolute end-2 top-1/2 -translate-y-1/2 text-text/60 hover:text-text/70"
                       aria-label={t("common.clear")}
                     >
                       <X className="h-3.5 w-3.5" />
@@ -324,8 +245,26 @@ export const ModelsSettings: React.FC = () => {
                   value={languageFilter}
                   onChange={setLanguageFilter}
                 />
+                <button
+                  type="button"
+                  onClick={() => void rescanLocalModels()}
+                  disabled={isRescanning}
+                  aria-label={t("settings.models.rescan.label")}
+                  title={t("settings.models.rescan.tooltip")}
+                  className="flex h-8 w-8 items-center justify-center rounded-md bg-mid-gray/10 transition-colors hover:bg-mid-gray/20 disabled:opacity-40"
+                >
+                  <RefreshCcw
+                    className={`h-3.5 w-3.5 ${isRescanning ? "animate-spin" : ""}`}
+                    aria-hidden="true"
+                  />
+                </button>
               </div>
             </div>
+            {filteredModels.length === 0 && (
+              <p role="status" className="text-center py-8 text-text/60">
+                {t("settings.models.noModelsMatch")}
+              </p>
+            )}
             {downloadedModels.map((model: ModelInfo) => (
               <ModelCard
                 key={model.id}
@@ -364,32 +303,6 @@ export const ModelsSettings: React.FC = () => {
             </div>
           )}
         </div>
-      ) : activeTab === "transcription" ? (
-        <div className="text-center py-8 text-text/50">
-          {t("settings.models.noModelsMatch")}
-        </div>
-      ) : null}
-
-      {showGeminiKeyDialog && (
-        <GeminiKeyDialog
-          keyInput={geminiKeyInput}
-          modelInput={geminiModelInput}
-          onKeyChange={setGeminiKeyInput}
-          onModelChange={setGeminiModelInput}
-          onSave={handleGeminiKeySave}
-          onClose={() => setShowGeminiKeyDialog(false)}
-        />
-      )}
-
-      {showOpenaiKeyDialog && (
-        <OpenaiKeyDialog
-          keyInput={openaiKeyInput}
-          modelInput={openaiModelInput}
-          onKeyChange={setOpenaiKeyInput}
-          onModelChange={setOpenaiModelInput}
-          onSave={handleOpenaiKeySave}
-          onClose={() => setShowOpenaiKeyDialog(false)}
-        />
       )}
     </div>
   );
