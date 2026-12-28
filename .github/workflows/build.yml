@@ -501,9 +501,10 @@ jobs:
           if (-not (Get-Command glslc -ErrorAction SilentlyContinue)) { throw "glslc is missing from the Vulkan SDK" }
           if (-not (Test-Path -LiteralPath (Join-Path $env:VULKAN_SDK "Include/vulkan/vulkan.h"))) { throw "Vulkan headers are missing from the SDK" }
           if (-not (Test-Path -LiteralPath (Join-Path $env:VULKAN_SDK "Lib/vulkan-1.lib"))) { throw "Vulkan import library is missing from the SDK" }
-          $spirvHeadersConfig = Get-ChildItem -LiteralPath $env:VULKAN_SDK -Recurse -Filter "SPIRV-HeadersConfig.cmake" | Select-Object -First 1
-          if (-not $spirvHeadersConfig) { throw "SPIRV-HeadersConfig.cmake is missing from the Vulkan SDK" }
-          $spirvHeadersDir = $spirvHeadersConfig.DirectoryName.Replace('\', '/')
+          # The SDK ships its own copy in Lib/cmake, whose relative paths point
+          # outside the SDK. Use the package installed from the pinned sources.
+          $spirvHeadersDir = (Join-Path $env:VULKAN_SDK "share/cmake/SPIRV-Headers").Replace('\', '/')
+          if (-not (Test-Path -LiteralPath "$spirvHeadersDir/SPIRV-HeadersConfig.cmake")) { throw "SPIRV-HeadersConfig.cmake was not installed" }
           echo "CMAKE_PREFIX_PATH=$env:VULKAN_SDK" >> $env:GITHUB_ENV
           echo "TRANSCRIBE_CMAKE_ARGS=-DTRANSCRIBE_USE_SYSTEM_BLAS=OFF -DSPIRV-Headers_DIR=$spirvHeadersDir" >> $env:GITHUB_ENV
 
