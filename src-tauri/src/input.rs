@@ -1,6 +1,4 @@
-#[cfg(not(target_os = "windows"))]
-use enigo::Key;
-use enigo::{Enigo, Keyboard, Settings};
+use enigo::{Enigo, Key, Keyboard, Settings};
 use std::sync::Mutex;
 use tauri::AppHandle;
 
