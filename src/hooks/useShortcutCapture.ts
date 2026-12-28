@@ -38,6 +38,9 @@ const resumeShortcuts = async (native: boolean) => {
   }
 };
 
+/** Ends the capture in progress, whichever field it belongs to. */
+let endActiveCapture: (() => Promise<void>) | null = null;
+
 /**
  * Captures one shortcut. Every way out (keys released, Escape, click
  * elsewhere, window blur, timeout, unmount) gives the shortcuts back.
@@ -71,6 +74,8 @@ export const useShortcutCapture = ({
       isStartingRef.current = true;
       startedByKeyboardRef.current = event.detail === 0;
       try {
+        // Another field must give the shortcuts back before this one takes them.
+        await endActiveCapture?.();
         await suspendShortcuts(native, shortcutId);
         if (isMountedRef.current) {
           setKeys("");
@@ -90,10 +95,8 @@ export const useShortcutCapture = ({
   useEffect(() => {
     if (!isCapturing) return;
 
-    let isFinished = false;
-    const finish = async (shortcut?: string) => {
-      if (isFinished) return;
-      isFinished = true;
+    let finishing: Promise<void> | undefined;
+    const release = async (shortcut?: string) => {
       if (shortcut) {
         try {
           await callbacksRef.current.save(shortcut);
@@ -102,8 +105,11 @@ export const useShortcutCapture = ({
         }
       }
       await resumeShortcuts(native);
+      if (endActiveCapture === finish) endActiveCapture = null;
       setIsCapturing(false);
     };
+    const finish = (shortcut?: string) => (finishing ??= release(shortcut));
+    endActiveCapture = finish;
     const cancel = () => void finish();
 
     let webCapture = EMPTY_WEB_CAPTURE;
@@ -115,7 +121,7 @@ export const useShortcutCapture = ({
     const handleKey = (event: KeyboardEvent) => {
       event.preventDefault();
       event.stopPropagation();
-      if (event.repeat || isFinished) return;
+      if (event.repeat || finishing) return;
       if (isDismissal(event)) {
         cancel();
         return;
@@ -138,7 +144,7 @@ export const useShortcutCapture = ({
     };
     const stopListening = native
       ? listen<NativeKeyEvent>("phonara-keys-event", ({ payload }) => {
-          if (isFinished) return;
+          if (finishing) return;
           if (payload.key === "escape" && shortcutId !== "cancel") {
             cancel();
             return;

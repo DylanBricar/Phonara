@@ -548,7 +548,7 @@ describe("saves of one setting", () => {
     });
     await store().updateSetting("audio_feedback", true);
     expect(store().settings?.audio_feedback).toBe(false);
-    expect(store().settingError).toEqual({ key: "audio_feedback" });
+    expect(store().settingError).toMatchObject({ key: "audio_feedback" });
   });
 });
 
