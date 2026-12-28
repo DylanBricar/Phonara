@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { open } from "@tauri-apps/plugin-dialog";
+import { toast } from "sonner";
 import { SettingContainer } from "../ui/SettingContainer";
 import { Button } from "../ui/Button";
 import { FolderOpen, RotateCcw } from "lucide-react";
@@ -33,39 +34,37 @@ export const RecordingsDirectory: React.FC<RecordingsDirectoryProps> =
       loadPath();
     }, [customDir]);
 
-    const handleChooseFolder = async () => {
+    const change = async (
+      command: () => ReturnType<typeof commands.clearRecordingsDirectory>,
+    ) => {
+      setIsUpdating(true);
       try {
-        const selected = await open({
-          directory: true,
-          multiple: false,
-          title: t("settings.debug.recordingsDirectory.choose"),
+        const result = await command();
+        if (result.status === "error") throw new Error(result.error);
+        await refreshSettings();
+        setShowRestart(true);
+      } catch (error) {
+        console.error("Failed to change the recordings folder:", error);
+        toast.error(t("errors.settingSaveFailed"), {
+          description: error instanceof Error ? error.message : String(error),
         });
-
-        if (selected && typeof selected === "string") {
-          setIsUpdating(true);
-          const result = await commands.setRecordingsDirectory(selected);
-          if (result.status === "ok") {
-            await refreshSettings();
-            setShowRestart(true);
-          }
-          setIsUpdating(false);
-        }
-      } catch {
+      } finally {
         setIsUpdating(false);
       }
     };
 
-    const handleReset = async () => {
-      setIsUpdating(true);
-      try {
-        const result = await commands.clearRecordingsDirectory();
-        if (result.status === "ok") {
-          await refreshSettings();
-          setShowRestart(true);
-        }
-      } catch {}
-      setIsUpdating(false);
+    const handleChooseFolder = async () => {
+      const selected = await open({
+        directory: true,
+        multiple: false,
+        title: t("settings.debug.recordingsDirectory.choose"),
+      });
+      if (selected) {
+        await change(() => commands.setRecordingsDirectory(selected));
+      }
     };
+
+    const handleReset = () => change(() => commands.clearRecordingsDirectory());
 
     return (
       <SettingContainer
@@ -101,7 +100,7 @@ export const RecordingsDirectory: React.FC<RecordingsDirectoryProps> =
             )}
           </div>
           {currentPath && (
-            <p className="text-xs text-text/50 truncate" title={currentPath}>
+            <p className="text-xs text-text/60 truncate" title={currentPath}>
               {customDir
                 ? t("settings.debug.recordingsDirectory.current", {
                     path: currentPath,
@@ -110,7 +109,7 @@ export const RecordingsDirectory: React.FC<RecordingsDirectoryProps> =
             </p>
           )}
           {showRestart && (
-            <p className="text-xs text-yellow-500">
+            <p className="text-xs text-warning">
               {t("settings.debug.recordingsDirectory.restartNote")}
             </p>
           )}

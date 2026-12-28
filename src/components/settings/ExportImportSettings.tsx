@@ -1,6 +1,7 @@
-import React, { useState, useRef, useEffect } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
 import { save, open } from "@tauri-apps/plugin-dialog";
+import { toast } from "sonner";
 import { commands } from "@/bindings";
 import { SettingContainer } from "../ui/SettingContainer";
 import { Button } from "../ui/Button";
@@ -13,18 +14,15 @@ interface ExportImportSettingsProps {
 export const ExportImportSettings: React.FC<ExportImportSettingsProps> = ({
   grouped = false,
 }) => {
-  const statusTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
-    undefined,
-  );
-  useEffect(
-    () => () => {
-      clearTimeout(statusTimerRef.current);
-    },
-    [],
-  );
   const { t } = useTranslation();
   const { refreshSettings } = useSettings();
-  const [status, setStatus] = useState<string | null>(null);
+
+  const report = (error: unknown) => {
+    console.error("Failed to transfer the settings:", error);
+    toast.error(t("settings.about.exportImport.error"), {
+      description: error instanceof Error ? error.message : String(error),
+    });
+  };
 
   const handleExport = async () => {
     try {
@@ -34,15 +32,11 @@ export const ExportImportSettings: React.FC<ExportImportSettingsProps> = ({
       });
       if (!path) return;
       const result = await commands.exportSettings(path);
-      if (result.status === "ok") {
-        setStatus(t("settings.about.exportImport.exportSuccess"));
-      } else {
-        setStatus(result.error);
-      }
-    } catch (err) {
-      setStatus(err instanceof Error ? err.message : "Export failed");
+      if (result.status === "error") throw new Error(result.error);
+      toast.success(t("settings.about.exportImport.exportSuccess"));
+    } catch (error) {
+      report(error);
     }
-    statusTimerRef.current = setTimeout(() => setStatus(null), 3000);
   };
 
   const handleImport = async () => {
@@ -53,16 +47,12 @@ export const ExportImportSettings: React.FC<ExportImportSettingsProps> = ({
       });
       if (!path) return;
       const result = await commands.importSettings(path);
-      if (result.status === "ok") {
-        setStatus(t("settings.about.exportImport.importSuccess"));
-        await refreshSettings();
-      } else {
-        setStatus(result.error);
-      }
-    } catch (err) {
-      setStatus(err instanceof Error ? err.message : "Import failed");
+      if (result.status === "error") throw new Error(result.error);
+      await refreshSettings();
+      toast.success(t("settings.about.exportImport.importSuccess"));
+    } catch (error) {
+      report(error);
     }
-    statusTimerRef.current = setTimeout(() => setStatus(null), 3000);
   };
 
   return (
@@ -79,7 +69,6 @@ export const ExportImportSettings: React.FC<ExportImportSettingsProps> = ({
         <Button variant="secondary" size="md" onClick={handleImport}>
           {t("settings.about.exportImport.import")}
         </Button>
-        {status && <span className="text-xs text-mid-gray">{status}</span>}
       </div>
     </SettingContainer>
   );

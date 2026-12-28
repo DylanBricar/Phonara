@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Dropdown, type DropdownOption } from "../ui/Dropdown";
 import { SettingContainer } from "../ui/SettingContainer";
@@ -77,6 +77,16 @@ export const PasteMethodSetting: React.FC<PasteMethodProps> = React.memo(
 
     const externalScriptPath = getSetting("external_script_path") || "";
 
+    const [scriptDraft, setScriptDraft] = useState(externalScriptPath);
+
+    useEffect(() => setScriptDraft(externalScriptPath), [externalScriptPath]);
+
+    const saveScriptPath = () => {
+      const path = scriptDraft.trim();
+      if (path === externalScriptPath) return;
+      void updateSetting("external_script_path", path || null);
+    };
+
     const pasteMethodOptions = getPasteMethodOptions(osType);
 
     return (
@@ -99,10 +109,15 @@ export const PasteMethodSetting: React.FC<PasteMethodProps> = React.memo(
           {selectedMethod === "external_script" && (
             <Input
               type="text"
-              value={externalScriptPath}
-              onChange={(e) =>
-                updateSetting("external_script_path", e.target.value)
-              }
+              aria-label={t(
+                "settings.advanced.pasteMethod.externalScriptPlaceholder",
+              )}
+              value={scriptDraft}
+              onChange={(e) => setScriptDraft(e.target.value)}
+              onBlur={saveScriptPath}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.currentTarget.blur();
+              }}
               placeholder={t(
                 "settings.advanced.pasteMethod.externalScriptPlaceholder",
               )}

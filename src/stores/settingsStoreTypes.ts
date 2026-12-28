@@ -15,6 +15,8 @@ export interface SettingsStore {
   initialized: boolean;
   _unlisten: (() => void) | null;
   updateChecksLocked: boolean | null;
+  /** Last failed save; a new object each time so that listeners notice. */
+  settingError: { key: string } | null;
 
   initialize: () => Promise<void>;
   loadDefaultSettings: () => Promise<void>;

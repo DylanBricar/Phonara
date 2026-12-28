@@ -31,7 +31,9 @@ export const AboutSettings: React.FC = () => {
   const handleDonateClick = async () => {
     try {
       await openUrl("https://github.com/DylanBricar/Phonara");
-    } catch {}
+    } catch (error) {
+      console.error("Failed to open the link:", error);
+    }
   };
 
   return (
@@ -85,7 +87,7 @@ export const AboutSettings: React.FC = () => {
           grouped={true}
           layout="stacked"
         >
-          <div className="text-sm text-mid-gray">
+          <div className="text-sm text-text/60">
             {t("settings.about.acknowledgments.ggml.details")}
           </div>
         </SettingContainer>

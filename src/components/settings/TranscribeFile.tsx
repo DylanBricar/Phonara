@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { open } from "@tauri-apps/plugin-dialog";
 import { listen } from "@tauri-apps/api/event";
 import { commands } from "@/bindings";
+import { writeClipboardText } from "./history/clipboard";
 import { Button } from "../ui/Button";
 import { SettingsGroup } from "../ui/SettingsGroup";
 import { FileAudio, Copy, Check, Loader2 } from "lucide-react";
@@ -28,6 +29,7 @@ export const TranscribeFile: React.FC = () => {
   }, []);
 
   const handleTranscribeFile = useCallback(async () => {
+    let unlisten: (() => void) | undefined;
     try {
       const filePath = await open({
         multiple: false,
@@ -43,7 +45,7 @@ export const TranscribeFile: React.FC = () => {
 
       setState({ kind: "loading" });
 
-      const unlisten = await listen<string>(
+      unlisten = await listen<string>(
         "file-transcription-progress",
         (event) => {
           switch (event.payload) {
@@ -63,7 +65,6 @@ export const TranscribeFile: React.FC = () => {
       );
 
       const result = await commands.transcribeFile(filePath);
-      unlisten();
 
       if (result.status === "ok") {
         if (result.data && result.data.trim().length > 0) {
@@ -89,16 +90,20 @@ export const TranscribeFile: React.FC = () => {
           error: String(err),
         }),
       });
+    } finally {
+      unlisten?.();
     }
   }, [t]);
 
   const handleCopy = useCallback(async () => {
     if (state.kind === "done") {
       try {
-        await navigator.clipboard.writeText(state.text);
+        if (!(await writeClipboardText(state.text))) return;
         setCopied(true);
         copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
-      } catch {}
+      } catch (error) {
+        console.error("Failed to copy the result:", error);
+      }
     }
   }, [state]);
 
@@ -145,7 +150,7 @@ export const TranscribeFile: React.FC = () => {
               </span>
             )}
           </Button>
-          <span className="text-xs text-mid-gray">
+          <span className="text-xs text-text/60">
             {t("settings.general.transcribeFile.supportedFormats")}
           </span>
         </div>
@@ -153,7 +158,7 @@ export const TranscribeFile: React.FC = () => {
         {state.kind === "done" && (
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-mid-gray uppercase tracking-wide">
+              <span className="text-xs font-medium text-text/60 uppercase tracking-wide">
                 {t("settings.general.transcribeFile.result")}
               </span>
               <Button variant="ghost" size="sm" onClick={handleCopy}>
@@ -179,8 +184,11 @@ export const TranscribeFile: React.FC = () => {
         )}
 
         {state.kind === "error" && (
-          <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-3">
-            <p className="text-sm text-red-400">{state.message}</p>
+          <div
+            role="alert"
+            className="bg-red-500/10 border border-red-500/20 rounded-lg p-3"
+          >
+            <p className="text-sm text-error">{state.message}</p>
           </div>
         )}
       </div>

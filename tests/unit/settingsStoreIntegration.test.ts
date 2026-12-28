@@ -516,3 +516,50 @@ describe("settings lifecycle integration", () => {
     expect(callbacks.size).toBe(0);
   });
 });
+
+describe("saves of one setting", () => {
+  test("run one at a time and end on the latest value", async () => {
+    const written: number[] = [];
+    const releases: Array<() => void> = [];
+    mockIPC(async (command, args) => {
+      if (command !== "update_history_limit") return null;
+      written.push((args as { limit: number }).limit);
+      await new Promise<void>((resolve) => releases.push(resolve));
+      return null;
+    });
+
+    const saves = [1, 10, 100].map((limit) =>
+      store().updateSetting("history_limit", limit),
+    );
+    await Bun.sleep(0);
+    expect(written).toEqual([1]);
+    releases[0]();
+    await Bun.sleep(0);
+    expect(written).toEqual([1, 100]);
+    releases[1]();
+    await Promise.all(saves);
+    expect(store().settings?.history_limit).toBe(100);
+  });
+
+  test("report a failure and give the former value back", async () => {
+    mockIPC((command) => {
+      if (command === "change_audio_feedback_setting") throw "disk full";
+      return null;
+    });
+    await store().updateSetting("audio_feedback", true);
+    expect(store().settings?.audio_feedback).toBe(false);
+    expect(store().settingError).toEqual({ key: "audio_feedback" });
+  });
+});
+
+test("a refused shortcut reset reaches the caller", async () => {
+  mockIPC((command) =>
+    command === "reset_binding"
+      ? { success: false, binding: null, error: "shortcut-in-use" }
+      : null,
+  );
+  await expect(store().resetBinding("transcribe")).rejects.toThrow(
+    "shortcut-in-use",
+  );
+  expect(store().isUpdating.binding_transcribe).toBeFalsy();
+});
